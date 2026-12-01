@@ -1614,3 +1614,393 @@ html.light .maint-fullscreen-msgbox {
   border-color: #fcd34d !important;
   color: #78350f !important;
 }
+
+/* ==============================================================
+   UNIFIED TABLE PAGINATION BAR (SELURUH MENU SIM-SARPRAS KKP)
+   Desain seragam untuk Mode Gelap & Mode Terang
+   ============================================================== */
+.sarpras-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  background-color: rgba(15, 23, 42, 0.65);
+  border-top: 1px solid rgba(51, 65, 85, 0.75);
+  color: #94a3b8;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+.sarpras-pagination-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.sarpras-pagination-strong {
+  font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.sarpras-pagination-dot {
+  color: #475569;
+  margin: 0 0.15rem;
+  user-select: none;
+}
+
+.sarpras-pagination-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.sarpras-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sarpras-page-btn.sarpras-page-arrow {
+  width: 2rem;
+  padding: 0;
+}
+
+.sarpras-page-btn:hover:not(:disabled):not(.is-active) {
+  background-color: #1e293b;
+  border-color: #06b6d4;
+  color: #ffffff;
+}
+
+.sarpras-page-btn.is-active {
+  background-color: #0891b2 !important;
+  border: 1px solid #22d3ee !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(6, 182, 212, 0.35) !important;
+}
+
+.sarpras-page-btn:disabled {
+  opacity: 0.38 !important;
+  cursor: not-allowed !important;
+}
+
+.sarpras-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748b;
+  user-select: none;
+}
+
+/* Light Mode Overrides — Solid Crisp KKP Palette */
+html.light .sarpras-pagination {
+  background-color: #f8fafc !important;
+  border-top: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+html.light .sarpras-pagination-info {
+  color: #475569 !important;
+}
+
+html.light .sarpras-pagination-strong {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+html.light .sarpras-pagination-dot {
+  color: #94a3b8 !important;
+}
+
+html.light .sarpras-page-btn:not(.is-active) {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+html.light .sarpras-page-btn:not(.is-active):hover:not(:disabled) {
+  background-color: #f0f9ff !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+html.light .sarpras-page-btn.is-active {
+  background-color: #0284c7 !important;
+  border: 1px solid #0284c7 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28) !important;
+}
+
+html.light .sarpras-page-btn.is-active * {
+  color: #ffffff !important;
+}
+
+html.light .sarpras-page-ellipsis {
+  color: #64748b !important;
+}
+
+/* ==============================================================
+   UNIFIED TABLE ACTION BUTTONS (KOLOM AKSI DI SELURUH MENU)
+   Desain seragam untuk Edit, Hapus, Detail/Rincian, Pulihkan, & Baca Saja
+   ============================================================== */
+.sarpras-action-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  flex-wrap: nowrap;
+}
+
+.sarpras-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 1.875rem;
+  min-width: 1.875rem;
+  padding: 0 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.sarpras-action-btn.is-icon-only {
+  width: 1.875rem;
+  padding: 0;
+}
+
+.sarpras-action-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.sarpras-action-btn:disabled {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+}
+
+/* 1. Varian Edit / Ubah (Cyan/Sky) */
+.sarpras-action-edit {
+  background-color: rgba(8, 145, 178, 0.14);
+  border: 1px solid rgba(6, 182, 212, 0.38);
+  color: #22d3ee;
+}
+.sarpras-action-edit:hover:not(:disabled) {
+  background-color: #0891b2;
+  border-color: #22d3ee;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(6, 182, 212, 0.3);
+}
+
+/* 2. Varian Hapus / Delete (Rose) */
+.sarpras-action-delete {
+  background-color: rgba(225, 29, 72, 0.14);
+  border: 1px solid rgba(244, 63, 94, 0.38);
+  color: #fb7185;
+}
+.sarpras-action-delete:hover:not(:disabled) {
+  background-color: #e11d48;
+  border-color: #fb7185;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(225, 29, 72, 0.3);
+}
+
+/* 3. Varian Detail / Rincian / Drilldown (Slate -> Cyan) */
+.sarpras-action-view {
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  color: #67e8f9;
+  padding: 0 0.625rem;
+}
+.sarpras-action-view:hover:not(:disabled):not(.is-active) {
+  background-color: rgba(8, 145, 178, 0.22);
+  border-color: #06b6d4;
+  color: #ffffff;
+}
+.sarpras-action-view.is-active {
+  background-color: #0891b2 !important;
+  border-color: #22d3ee !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(6, 182, 212, 0.35) !important;
+}
+
+/* 4. Varian Pulihkan / Restore (Amber) */
+.sarpras-action-restore {
+  background-color: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fcd34d;
+  padding: 0 0.625rem;
+  font-weight: 700;
+}
+.sarpras-action-restore:hover:not(:disabled) {
+  background-color: #d97706;
+  border-color: #fbbf24;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.3);
+}
+
+/* 5. Varian Tautan Eksternal / Drive / Lokasi (Emerald) */
+.sarpras-action-link {
+  background-color: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  color: #6ee7b7;
+  padding: 0 0.625rem;
+}
+.sarpras-action-link:hover:not(:disabled) {
+  background-color: #059669;
+  border-color: #34d399;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+}
+
+/* 6. Badge Baris Terkunci / Baca Saja */
+.sarpras-action-locked {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 1.625rem;
+  padding: 0 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  background-color: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(51, 65, 85, 0.7);
+  color: #64748b;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Light Mode Overrides untuk Kolom Aksi */
+html.light .sarpras-action-edit {
+  background-color: #f0f9ff !important;
+  border: 1px solid #7dd3fc !important;
+  color: #0284c7 !important;
+}
+html.light .sarpras-action-edit svg {
+  color: #0284c7 !important;
+}
+html.light .sarpras-action-edit:hover:not(:disabled) {
+  background-color: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+html.light .sarpras-action-edit:hover:not(:disabled) * {
+  color: #ffffff !important;
+}
+
+html.light .sarpras-action-delete {
+  background-color: #fff1f2 !important;
+  border: 1px solid #fda4af !important;
+  color: #e11d48 !important;
+}
+html.light .sarpras-action-delete svg {
+  color: #e11d48 !important;
+}
+html.light .sarpras-action-delete:hover:not(:disabled) {
+  background-color: #e11d48 !important;
+  border-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+html.light .sarpras-action-delete:hover:not(:disabled) * {
+  color: #ffffff !important;
+}
+
+html.light .sarpras-action-view:not(.is-active) {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0369a1 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+html.light .sarpras-action-view:not(.is-active) svg {
+  color: #0284c7 !important;
+}
+html.light .sarpras-action-view:not(.is-active):hover:not(:disabled) {
+  background-color: #f0f9ff !important;
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+html.light .sarpras-action-view.is-active {
+  background-color: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+html.light .sarpras-action-view.is-active * {
+  color: #ffffff !important;
+}
+
+html.light .sarpras-action-restore {
+  background-color: #fffbeb !important;
+  border: 1px solid #fbbf24 !important;
+  color: #b45309 !important;
+}
+html.light .sarpras-action-restore svg {
+  color: #d97706 !important;
+}
+html.light .sarpras-action-restore:hover:not(:disabled) {
+  background-color: #d97706 !important;
+  border-color: #d97706 !important;
+  color: #ffffff !important;
+}
+html.light .sarpras-action-restore:hover:not(:disabled) * {
+  color: #ffffff !important;
+}
+
+html.light .sarpras-action-link {
+  background-color: #ecfdf5 !important;
+  border: 1px solid #6ee7b7 !important;
+  color: #047857 !important;
+}
+html.light .sarpras-action-link svg {
+  color: #059669 !important;
+}
+html.light .sarpras-action-link:hover:not(:disabled) {
+  background-color: #059669 !important;
+  border-color: #059669 !important;
+  color: #ffffff !important;
+}
+html.light .sarpras-action-link:hover:not(:disabled) * {
+  color: #ffffff !important;
+}
+
+html.light .sarpras-action-locked {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #64748b !important;
+}
+html.light .sarpras-action-locked svg {
+  color: #64748b !important;
+}

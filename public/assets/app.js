@@ -172,6 +172,235 @@ function AupCampusFilter({ selectedCampus, onSelectCampus, counts = {}, classNam
 window.__AupCampusFilter = AupCampusFilter;
 
 // ============================================================================
+// KOMPONEN NOMOR HALAMAN (PAGINATION) TERPADU UNTUK SELURUH MENU TABEL
+// ============================================================================
+function buildUnifiedPaginationRange(currentPage, totalPages) {
+	if (totalPages <= 7) {
+		return Array.from({ length: totalPages }, (_, i) => i + 1);
+	}
+	if (currentPage <= 4) {
+		return [1, 2, 3, 4, 5, "ellipsis-end", totalPages];
+	}
+	if (currentPage >= totalPages - 3) {
+		return [1, "ellipsis-start", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+	}
+	return [1, "ellipsis-start", currentPage - 1, currentPage, currentPage + 1, "ellipsis-end", totalPages];
+}
+
+function TablePaginationBar({
+	currentPage = 1,
+	totalPages = 1,
+	totalItems = 0,
+	pageSize = 25,
+	onPageChange,
+	itemLabel = "data",
+	className = ""
+}) {
+	const { ChevronLeft, ChevronRight } = window.__VENDOR__.Lucide;
+	const safeTotalPages = Math.max(1, Number(totalPages) || 1);
+	const safePage = Math.min(Math.max(1, Number(currentPage) || 1), safeTotalPages);
+
+	React.useEffect(() => {
+		if (typeof onPageChange === "function" && Number(currentPage) > safeTotalPages) {
+			onPageChange(safeTotalPages);
+		}
+	}, [currentPage, safeTotalPages, onPageChange]);
+
+	if (!totalItems || totalItems <= 0) return null;
+
+	const isAll = pageSize === "ALL";
+	const numericSize = isAll ? totalItems : (Number(pageSize) || 25);
+	const startItem = isAll ? 1 : Math.min((safePage - 1) * numericSize + 1, totalItems);
+	const endItem = isAll ? totalItems : Math.min(safePage * numericSize, totalItems);
+	const pageItems = buildUnifiedPaginationRange(safePage, safeTotalPages);
+	const fmtNum = (n) => Number(n || 0).toLocaleString("id-ID");
+
+	return React.createElement("div", {
+		className: `sarpras-pagination ${className}`.trim(),
+		role: "navigation",
+		"aria-label": "Navigasi Nomor Halaman Tabel"
+	},
+		React.createElement("div", { className: "sarpras-pagination-info" },
+			React.createElement("span", null,
+				"Halaman ",
+				React.createElement("span", { className: "sarpras-pagination-strong" }, fmtNum(safePage)),
+				" dari ",
+				React.createElement("span", { className: "sarpras-pagination-strong" }, fmtNum(safeTotalPages))
+			),
+			React.createElement("span", { className: "sarpras-pagination-dot", "aria-hidden": "true" }, "•"),
+			React.createElement("span", null,
+				"Menampilkan ",
+				React.createElement("span", { className: "sarpras-pagination-strong" }, `${fmtNum(startItem)}–${fmtNum(endItem)}`),
+				" dari ",
+				React.createElement("span", { className: "sarpras-pagination-strong" }, fmtNum(totalItems)),
+				itemLabel ? ` ${itemLabel}` : ""
+			)
+		),
+		React.createElement("div", { className: "sarpras-pagination-nav" },
+			React.createElement("button", {
+				type: "button",
+				disabled: safePage <= 1,
+				onClick: () => onPageChange && onPageChange(Math.max(1, safePage - 1)),
+				className: "sarpras-page-btn sarpras-page-arrow",
+				title: "Halaman Sebelumnya",
+				"aria-label": "Halaman Sebelumnya"
+			}, React.createElement(ChevronLeft, { className: "w-4 h-4" })),
+			pageItems.map((item) => {
+				if (typeof item === "string") {
+					return React.createElement("span", {
+						key: item,
+						className: "sarpras-page-ellipsis",
+						"aria-hidden": "true"
+					}, "…");
+				}
+				const isActive = item === safePage;
+				return React.createElement("button", {
+					key: item,
+					type: "button",
+					onClick: () => onPageChange && onPageChange(item),
+					className: `sarpras-page-btn ${isActive ? "is-active" : ""}`.trim(),
+					title: `Halaman ${item}`,
+					"aria-current": isActive ? "page" : void 0
+				}, fmtNum(item));
+			}),
+			React.createElement("button", {
+				type: "button",
+				disabled: safePage >= safeTotalPages,
+				onClick: () => onPageChange && onPageChange(Math.min(safeTotalPages, safePage + 1)),
+				className: "sarpras-page-btn sarpras-page-arrow",
+				title: "Halaman Berikutnya",
+				"aria-label": "Halaman Berikutnya"
+			}, React.createElement(ChevronRight, { className: "w-4 h-4" }))
+		)
+	);
+}
+window.__TablePaginationBar = TablePaginationBar;
+
+// ============================================================================
+// KOMPONEN TOMBOL AKSI TABEL TERPADU UNTUK SELURUH MENU SIM-SARPRAS KKP
+// ============================================================================
+function UnifiedTrashIcon({ className = "w-3.5 h-3.5" }) {
+	return React.createElement(
+		"svg",
+		{
+			className,
+			viewBox: "0 0 24 24",
+			fill: "none",
+			stroke: "currentColor",
+			strokeWidth: "2",
+			strokeLinecap: "round",
+			strokeLinejoin: "round"
+		},
+		React.createElement("polyline", { points: "3 6 5 6 21 6" }),
+		React.createElement("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }),
+		React.createElement("line", { x1: "10", y1: "11", x2: "10", y2: "17" }),
+		React.createElement("line", { x1: "14", y1: "11", x2: "14", y2: "17" })
+	);
+}
+
+function TableActionButton({
+	variant = "edit",
+	active = false,
+	disabled = false,
+	onClick,
+	href,
+	title,
+	label,
+	icon: CustomIcon,
+	trailingIcon: TrailingIcon,
+	className = ""
+}) {
+	const { Edit3, Eye, RotateCcw, ExternalLink } = window.__VENDOR__.Lucide;
+	const defaultIconMap = {
+		edit: Edit3,
+		delete: UnifiedTrashIcon,
+		view: label ? null : Eye,
+		restore: RotateCcw,
+		link: null
+	};
+	const ResolvedIcon = CustomIcon !== void 0 ? CustomIcon : defaultIconMap[variant];
+	const ResolvedTrailing = TrailingIcon !== void 0 ? TrailingIcon : (variant === "link" ? ExternalLink : null);
+	const isIconOnly = !label;
+	const cls = [
+		"sarpras-action-btn",
+		`sarpras-action-${variant}`,
+		isIconOnly ? "is-icon-only" : "",
+		active ? "is-active" : "",
+		className
+	].filter(Boolean).join(" ");
+
+	const children = [
+		ResolvedIcon && React.createElement(ResolvedIcon, { key: "ic", className: "w-3.5 h-3.5 flex-shrink-0" }),
+		label && React.createElement("span", { key: "lb" }, label),
+		ResolvedTrailing && React.createElement(ResolvedTrailing, { key: "tr", className: "w-3 h-3 flex-shrink-0" })
+	].filter(Boolean);
+
+	if (href) {
+		return React.createElement("a", {
+			href,
+			target: "_blank",
+			rel: "noopener noreferrer",
+			onClick,
+			className: cls,
+			title: title || label || ""
+		}, ...children);
+	}
+
+	return React.createElement("button", {
+		type: "button",
+		disabled,
+		onClick,
+		className: cls,
+		title: title || label || "",
+		"aria-label": title || label || variant
+	}, ...children);
+}
+
+function TableRowActions({
+	canManage = true,
+	onEdit,
+	onDelete,
+	editTitle = "Ubah Data",
+	deleteTitle = "Hapus Data",
+	lockedText = "Baca Saja",
+	children,
+	className = ""
+}) {
+	const { Lock } = window.__VENDOR__.Lucide;
+	const hasExtra = Boolean(children);
+	const hasEdit = canManage && typeof onEdit === "function";
+	const hasDelete = canManage && typeof onDelete === "function";
+
+	if (!hasExtra && !hasEdit && !hasDelete) {
+		return React.createElement("span", {
+			className: "sarpras-action-locked",
+			title: "Data ini hanya dapat dibaca sesuai cakupan hak akses akun Anda"
+		},
+			React.createElement(Lock, { className: "w-3 h-3 flex-shrink-0" }),
+			React.createElement("span", null, lockedText)
+		);
+	}
+
+	return React.createElement("div", {
+		className: `sarpras-action-group ${className}`.trim()
+	},
+		children,
+		hasEdit && React.createElement(TableActionButton, {
+			variant: "edit",
+			onClick: onEdit,
+			title: editTitle
+		}),
+		hasDelete && React.createElement(TableActionButton, {
+			variant: "delete",
+			onClick: onDelete,
+			title: deleteTitle
+		})
+	);
+}
+window.__TableActionButton = TableActionButton;
+window.__TableRowActions = TableRowActions;
+
+// ============================================================================
 // MODULE: src/components/Navbar.jsx
 // ============================================================================
 (() => {
@@ -7386,7 +7615,7 @@ const UserProfileModal = window.__UserProfileModal;
 								/* @__PURE__ */ React.createElement("th", { onClick: () => toggleRekapSort("ratio"), className: "p-3.5 cursor-pointer hover:text-cyan-400 transition-colors" },
 									/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", null, "Rasio Ketercukupan"), /* @__PURE__ */ React.createElement(ArrowUpDown, { className: "w-3.5 h-3.5 opacity-60" }))
 								),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-right" }, "Dokumen & Rincian")
+								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-center whitespace-nowrap" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -7448,24 +7677,22 @@ const UserProfileModal = window.__UserProfileModal;
 										)
 									),
 									/* Dokumen Google Drive & Rincian */
-									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-right" },
-										/* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center justify-end gap-1.5" },
-											row.driveUrl && /* @__PURE__ */ React.createElement("a", {
+									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement("div", { className: "sarpras-action-group" },
+											row.driveUrl && /* @__PURE__ */ React.createElement(TableActionButton, {
+												variant: "link",
 												href: row.driveUrl,
-												target: "_blank",
-												rel: "noopener noreferrer",
-												className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/60 text-[11px] font-semibold transition-colors",
+												label: "Drive",
 												title: `Buka dokumen Google Drive resmi ${row.shortName}`
-											},
-												/* @__PURE__ */ React.createElement("span", null, "Drive"),
-												/* @__PURE__ */ React.createElement(ExternalLink, { className: "w-3 h-3 text-emerald-400" })
-											),
-											/* @__PURE__ */ React.createElement("button", {
+											}),
+											/* @__PURE__ */ React.createElement(TableActionButton, {
+												variant: "view",
+												active: isSelected,
 												onClick: () => handleFocusSatdikBuildings(isSelected && !lockedSatdik ? "ALL" : row.satdikId),
-												className: `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${isSelected ? "bg-cyan-600 text-white border-cyan-500" : "bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border-cyan-800"}`
-											},
-												/* @__PURE__ */ React.createElement("span", null, isSelected && !lockedSatdik ? "Semua" : `Gedung (${row.jumlahAsrama})`)
-											)
+												label: isSelected && !lockedSatdik ? "Semua" : `Rincian (${row.jumlahAsrama})`,
+												trailingIcon: ChevronRight,
+												title: `Tampilkan rincian gedung asrama ${row.shortName}`
+											})
 										)
 									)
 								);
@@ -7479,7 +7706,7 @@ const UserProfileModal = window.__UserProfileModal;
 								/* @__PURE__ */ React.createElement("td", { className: "p-3.5 font-mono" }, fmtDec(totals.luas), " m²"),
 								/* @__PURE__ */ React.createElement("td", { className: "p-3.5" }, fmtInt(totals.kap), " / ", fmtInt(totals.taruna), " taruna"),
 								/* @__PURE__ */ React.createElement("td", { className: "p-3.5 font-mono text-cyan-400" }, totals.ratio, "% (", totals.selisih >= 0 ? "+" : "", fmtInt(totals.selisih), ")"),
-								/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-right text-[11px] text-slate-400 font-normal" }, "Standar 4 m²/orang")
+								/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center text-[11px] text-slate-400 font-normal" }, "Standar 4 m²/orang")
 							)
 						)
 					)
@@ -7571,7 +7798,7 @@ const UserProfileModal = window.__UserProfileModal;
 									/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", null, "Kapasitas"), /* @__PURE__ */ React.createElement(ArrowUpDown, { className: "w-3.5 h-3.5 opacity-60" }))
 								),
 								/* @__PURE__ */ React.createElement("th", { className: "p-3.5" }, "Status & Catatan"),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-center w-28" }, "Aksi")
+								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-center whitespace-nowrap w-24" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -7635,18 +7862,13 @@ const UserProfileModal = window.__UserProfileModal;
 										),
 										/* Aksi */
 										/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center whitespace-nowrap", onClick: (e) => e.stopPropagation() },
-											/* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center gap-1" },
-												onUpdateBuilding && /* @__PURE__ */ React.createElement("button", {
-													onClick: (e) => { e.stopPropagation(); setSelectedBuildingForEdit(b); setIsBuildingModalOpen(true); },
-													className: "p-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-600 text-slate-300 hover:text-white border border-slate-700 hover:border-cyan-500 transition-colors",
-													title: "Edit Gedung Asrama"
-												}, /* @__PURE__ */ React.createElement(Edit3, { className: "w-3.5 h-3.5" })),
-												onDeleteBuilding && /* @__PURE__ */ React.createElement("button", {
-													onClick: (e) => { e.stopPropagation(); setDeletingBuilding(b); },
-													className: "p-1.5 rounded-lg bg-slate-900/80 hover:bg-rose-600 text-rose-400 hover:text-white border border-slate-700 hover:border-rose-500 transition-colors",
-													title: "Hapus Gedung Asrama"
-												}, /* @__PURE__ */ React.createElement(X, { className: "w-3.5 h-3.5" }))
-											)
+											/* @__PURE__ */ React.createElement(TableRowActions, {
+												canManage: !lockedSatdik || b.satdikId === lockedSatdik,
+												onEdit: onUpdateBuilding ? (e) => { e.stopPropagation(); setSelectedBuildingForEdit(b); setIsBuildingModalOpen(true); } : null,
+												onDelete: onDeleteBuilding ? (e) => { e.stopPropagation(); setDeletingBuilding(b); } : null,
+												editTitle: `Ubah Gedung Asrama: ${b.nama}`,
+												deleteTitle: `Hapus Gedung Asrama: ${b.nama}`
+											})
 										)
 									),
 									hasSubRows && isExpanded && /* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/70" },
@@ -7678,26 +7900,14 @@ const UserProfileModal = window.__UserProfileModal;
 				),
 
 				/* Pagination Gedung */
-				totalPages > 1 && /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between bg-slate-900/60 px-4 py-3 border-t border-slate-800 text-xs text-slate-300" },
-					/* @__PURE__ */ React.createElement("div", null, "Halaman ", /* @__PURE__ */ React.createElement("span", { className: "font-bold text-white" }, currentPage), " dari ", totalPages),
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" },
-						/* @__PURE__ */ React.createElement("button", {
-							onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-							disabled: currentPage === 1,
-							className: "p-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:opacity-30 text-slate-200 transition-colors"
-						}, /* @__PURE__ */ React.createElement(ChevronLeft, { className: "w-4 h-4" })),
-						Array.from({ length: totalPages }).map((_, i) => /* @__PURE__ */ React.createElement("button", {
-							key: i + 1,
-							onClick: () => setCurrentPage(i + 1),
-							className: `w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${currentPage === i + 1 ? "bg-cyan-600 text-white" : "bg-slate-900 text-slate-400 hover:text-white"}`
-						}, i + 1)),
-						/* @__PURE__ */ React.createElement("button", {
-							onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-							disabled: currentPage === totalPages,
-							className: "p-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:opacity-30 text-slate-200 transition-colors"
-						}, /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" }))
-					)
-				)
+				/* @__PURE__ */ React.createElement(TablePaginationBar, {
+					currentPage,
+					totalPages,
+					totalItems: filteredBuildings.length,
+					pageSize: itemsPerPage,
+					onPageChange: setCurrentPage,
+					itemLabel: "gedung asrama"
+				})
 			),
 
 			/* MODAL FORMULIR TAMBAH / EDIT GEDUNG ASRAMA */
@@ -8342,7 +8552,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								}, shortLabel);
 							}),
 							/* @__PURE__ */ React.createElement("th", { className: "p-3 min-w-[180px]" }, "Kondisi / Catatan Audit"),
-							/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap w-20" }, "Aksi")
+							/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap w-24" }, "Aksi")
 						)
 					),
 					/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -8420,20 +8630,13 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								),
 								/* Kolom Aksi */
 								/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap", onClick: (e) => e.stopPropagation() },
-									/* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center gap-1 justify-center" },
-										canEdit && /* @__PURE__ */ React.createElement("button", {
-											type: "button",
-											onClick: (e) => { e.stopPropagation(); openEditItemModal(it); },
-											className: "p-1.5 rounded-lg bg-slate-900/80 hover:bg-cyan-600 text-slate-300 hover:text-white border border-slate-700 hover:border-cyan-500 transition-colors shadow-sm",
-											title: `Edit data item standar: ${it.nama}`
-										}, /* @__PURE__ */ React.createElement(Edit3, { className: "w-3.5 h-3.5" })),
-										canDelete && /* @__PURE__ */ React.createElement("button", {
-											type: "button",
-											onClick: (e) => { e.stopPropagation(); handleDeleteClick(it); },
-											className: "p-1.5 rounded-lg bg-slate-900/80 hover:bg-rose-600 text-rose-400 hover:text-white border border-slate-700 hover:border-rose-500 transition-colors shadow-sm",
-											title: `Hapus item standar: ${it.nama}`
-										}, /* @__PURE__ */ React.createElement(X, { className: "w-3.5 h-3.5" }))
-									)
+									/* @__PURE__ */ React.createElement(TableRowActions, {
+										canManage: canEdit || canDelete,
+										onEdit: canEdit ? (e) => { e.stopPropagation(); openEditItemModal(it); } : null,
+										onDelete: canDelete ? (e) => { e.stopPropagation(); handleDeleteClick(it); } : null,
+										editTitle: `Ubah Item Standar: ${it.nama}`,
+										deleteTitle: `Hapus Item Standar: ${it.nama}`
+									})
 								)
 							);
 						})
@@ -8653,7 +8856,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								/* @__PURE__ */ React.createElement("th", { onClick: () => toggleRekapSort("persenTotal"), className: "p-3.5 cursor-pointer hover:text-cyan-400 transition-colors" },
 									/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", null, "Skor Pemenuhan"), /* @__PURE__ */ React.createElement(ArrowUpDown, { className: "w-3.5 h-3.5 opacity-60" }))
 								),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-right" }, "Eksplorasi")
+								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-center whitespace-nowrap" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -8721,13 +8924,15 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 										)
 									),
 									/* Tombol Rincian */
-									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-right" },
-										/* @__PURE__ */ React.createElement("button", {
+									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement(TableActionButton, {
+											variant: "view",
+											active: isFocused,
 											onClick: () => handleFocusRekapRow(row),
-											className: `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors ${isFocused ? "bg-cyan-600 text-white border-cyan-500" : "bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 border-cyan-800"}`
-										},
-											/* @__PURE__ */ React.createElement("span", null, `Rincian (${row.totalItems})`)
-										)
+											label: `Rincian (${row.totalItems})`,
+											trailingIcon: ChevronRight,
+											title: "Lihat matriks rincian pemenuhan item standar"
+										})
 									)
 								);
 							})
@@ -8898,25 +9103,14 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 					})
 				) : /* @__PURE__ */ React.createElement("div", null,
 					renderMatrixTable(paginatedFlatItems, catalogBidang === "ALL"),
-					totalPages > 1 && /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between bg-slate-900/60 px-4 py-3 border-t border-slate-800 text-xs text-slate-300" },
-						/* @__PURE__ */ React.createElement("div", null,
-							"Halaman ", /* @__PURE__ */ React.createElement("span", { className: "font-bold text-white" }, currentPage), " dari ", totalPages,
-							" (", fmtInt(filteredItems.length), " item)"
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" },
-							/* @__PURE__ */ React.createElement("button", {
-								onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-								disabled: currentPage === 1,
-								className: "p-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:opacity-30 text-slate-200 transition-colors"
-							}, /* @__PURE__ */ React.createElement(ChevronLeft, { className: "w-4 h-4" })),
-							/* @__PURE__ */ React.createElement("span", { className: "px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-bold font-mono" }, currentPage),
-							/* @__PURE__ */ React.createElement("button", {
-								onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-								disabled: currentPage === totalPages,
-								className: "p-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 disabled:opacity-30 text-slate-200 transition-colors"
-							}, /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" }))
-						)
-					)
+					/* @__PURE__ */ React.createElement(TablePaginationBar, {
+						currentPage,
+						totalPages,
+						totalItems: filteredItems.length,
+						pageSize: itemsPerPage,
+						onPageChange: setCurrentPage,
+						itemLabel: "item standar"
+					})
 				)
 			),
 
@@ -10544,41 +10738,31 @@ const StandarProdiView = window.__StandarProdiView;
 									),
 									/* @__PURE__ */ React.createElement(
 										"td",
-										{ className: "py-3 px-3 text-center", onClick: (e) => e.stopPropagation() },
+										{ className: "py-3 px-3 text-center whitespace-nowrap", onClick: (e) => e.stopPropagation() },
 										row.mapUrl
-											? /* @__PURE__ */ React.createElement(
-													"a",
-													{
-														href: row.mapUrl,
-														target: "_blank",
-														rel: "noopener noreferrer",
-														className:
-															"inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-cyan-950 text-cyan-400 border border-cyan-500/30 text-[11px] font-semibold transition-colors"
-													},
-													/* @__PURE__ */ React.createElement(MapPin, { className: "w-3 h-3" }),
-													row.satdikId === "akkp-wakatobi" ? "Dokumen" : "Lokasi",
-													/* @__PURE__ */ React.createElement(ExternalLink, { className: "w-3 h-3" })
-											  )
+											? /* @__PURE__ */ React.createElement(TableActionButton, {
+													variant: "link",
+													href: row.mapUrl,
+													icon: MapPin,
+													label: row.satdikId === "akkp-wakatobi" ? "Dokumen" : "Lokasi",
+													title: `Buka tautan peta/dokumen ${row.namaSatdik}`
+											  })
 											: "—"
 									),
 									/* @__PURE__ */ React.createElement(
 										"td",
-										{ className: "py-3 px-3 text-center" },
-										/* @__PURE__ */ React.createElement(
-											"button",
-											{
-												onClick: (e) => {
-													e.stopPropagation();
-													handleSelectSatdikDrilldown(isSelected ? "ALL" : row.satdikId);
-												},
-												className: `px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all ${
-													isSelected
-														? "bg-cyan-600 text-white"
-														: "bg-slate-700/70 hover:bg-slate-700 text-slate-200"
-												}`
+										{ className: "py-3 px-3 text-center whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement(TableActionButton, {
+											variant: "view",
+											active: isSelected,
+											onClick: (e) => {
+												e.stopPropagation();
+												handleSelectSatdikDrilldown(isSelected ? "ALL" : row.satdikId);
 											},
-											isSelected ? "Semua" : "Rincian"
-										)
+											label: isSelected ? "Semua" : "Rincian",
+											trailingIcon: ChevronRight,
+											title: `Tampilkan rincian unit tambak/kolam ${row.namaSatdik}`
+										})
 									)
 								);
 							})
@@ -10696,6 +10880,22 @@ const StandarProdiView = window.__StandarProdiView;
 								STATUS_OP_OPTIONS.map((st) =>
 									/* @__PURE__ */ React.createElement("option", { key: st, value: st }, st)
 								)
+							),
+							/* @__PURE__ */ React.createElement(
+								"select",
+								{
+									value: pageSize,
+									onChange: (e) => {
+										setPageSize(e.target.value);
+										setCurrentPage(1);
+									},
+									className: "bg-slate-900 text-slate-200 text-xs rounded-xl px-3 py-1.5 border border-slate-700",
+									title: "Jumlah baris per halaman"
+								},
+								/* @__PURE__ */ React.createElement("option", { value: 25 }, "25 / hal"),
+								/* @__PURE__ */ React.createElement("option", { value: 50 }, "50 / hal"),
+								/* @__PURE__ */ React.createElement("option", { value: 100 }, "100 / hal"),
+								/* @__PURE__ */ React.createElement("option", { value: "ALL" }, `Semua (${sortedUnits.length})`)
 							)
 						)
 					)
@@ -10777,7 +10977,7 @@ const StandarProdiView = window.__StandarProdiView;
 								),
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3" }, "Listrik & Kincir"),
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 text-center" }, "Google Map"),
-								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 text-center" }, "Aksi")
+								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 text-center whitespace-nowrap w-24" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement(
@@ -10931,33 +11131,14 @@ const StandarProdiView = window.__StandarProdiView;
 											canEdit &&
 												/* @__PURE__ */ React.createElement(
 													"td",
-													{ className: "py-3 px-3 text-center" },
-													canEditSatdik(u.satdikId)
-														? /* @__PURE__ */ React.createElement(
-																"div",
-																{ className: "inline-flex items-center gap-1" },
-																/* @__PURE__ */ React.createElement(
-																	"button",
-																	{
-																		onClick: () => openEditUnitModal(u),
-																		className:
-																			"p-1.5 rounded-lg bg-slate-900 hover:bg-cyan-950 text-cyan-400 border border-slate-700",
-																		title: "Edit Unit Tambak/Kolam"
-																	},
-																	/* @__PURE__ */ React.createElement(Edit3, { className: "w-3.5 h-3.5" })
-																),
-																/* @__PURE__ */ React.createElement(
-																	"button",
-																	{
-																		onClick: () => handleDeleteClick(u),
-																		className:
-																			"p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950 text-rose-400 border border-slate-700",
-																		title: "Hapus Unit"
-																	},
-																	/* @__PURE__ */ React.createElement(X, { className: "w-3.5 h-3.5" })
-																)
-														  )
-														: /* @__PURE__ */ React.createElement("span", { className: "text-slate-500 text-[10px]" }, "Read-only")
+													{ className: "py-3 px-3 text-center whitespace-nowrap" },
+													/* @__PURE__ */ React.createElement(TableRowActions, {
+														canManage: canEditSatdik(u.satdikId),
+														onEdit: () => openEditUnitModal(u),
+														onDelete: () => handleDeleteClick(u),
+														editTitle: `Ubah Unit Tambak/Kolam: ${u.nama}`,
+														deleteTitle: `Hapus Unit Tambak/Kolam: ${u.nama}`
+													})
 												)
 										);
 								  })
@@ -10977,61 +11158,14 @@ const StandarProdiView = window.__StandarProdiView;
 				),
 
 				// Pagination Footer
-				/* @__PURE__ */ React.createElement(
-					"div",
-					{
-						className:
-							"p-3.5 sm:px-5 border-t border-slate-700/70 bg-slate-900/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400"
-					},
-					/* @__PURE__ */ React.createElement(
-						"div",
-						{ className: "flex items-center gap-2" },
-						/* @__PURE__ */ React.createElement("span", null, "Baris per halaman:"),
-						/* @__PURE__ */ React.createElement(
-							"select",
-							{
-								value: pageSize,
-								onChange: (e) => {
-									setPageSize(e.target.value);
-									setCurrentPage(1);
-								},
-								className: "bg-slate-800 text-white rounded-lg px-2 py-1 border border-slate-700 text-xs"
-							},
-							/* @__PURE__ */ React.createElement("option", { value: 25 }, "25"),
-							/* @__PURE__ */ React.createElement("option", { value: 50 }, "50"),
-							/* @__PURE__ */ React.createElement("option", { value: 100 }, "100"),
-							/* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Semua (370)")
-						)
-					),
-					pageSize !== "ALL" &&
-						/* @__PURE__ */ React.createElement(
-							"div",
-							{ className: "flex items-center gap-2" },
-							/* @__PURE__ */ React.createElement(
-								"span",
-								null,
-								`Halaman ${currentPage} dari ${totalPages}`
-							),
-							/* @__PURE__ */ React.createElement(
-								"button",
-								{
-									onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-									disabled: currentPage === 1,
-									className: "p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white"
-								},
-								/* @__PURE__ */ React.createElement(ChevronLeft, { className: "w-4 h-4" })
-							),
-							/* @__PURE__ */ React.createElement(
-								"button",
-								{
-									onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-									disabled: currentPage === totalPages,
-									className: "p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white"
-								},
-								/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" })
-							)
-						)
-				)
+				/* @__PURE__ */ React.createElement(TablePaginationBar, {
+					currentPage,
+					totalPages,
+					totalItems: sortedUnits.length,
+					pageSize,
+					onPageChange: setCurrentPage,
+					itemLabel: "unit tambak/kolam"
+				})
 			),
 
 			// 7. MODAL ADD / EDIT UNIT TAMBAK & KOLAM
@@ -11437,25 +11571,6 @@ const TambakKolamView = window.__TambakKolamView;
 		ArrowUpDown,
 		Activity
 	} = window.__VENDOR__.Lucide;
-
-	function TrashIcon({ className = "w-4 h-4" }) {
-		return React.createElement(
-			"svg",
-			{
-				className,
-				viewBox: "0 0 24 24",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "2",
-				strokeLinecap: "round",
-				strokeLinejoin: "round"
-			},
-			React.createElement("polyline", { points: "3 6 5 6 21 6" }),
-			React.createElement("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }),
-			React.createElement("line", { x1: "10", y1: "11", x2: "10", y2: "17" }),
-			React.createElement("line", { x1: "14", y1: "11", x2: "14", y2: "17" })
-		);
-	}
 
 	const CATEGORY_META = {
 		kelas: {
@@ -12523,17 +12638,14 @@ const TambakKolamView = window.__TambakKolamView;
 										),
 										React.createElement(
 											"td",
-											{ className: "py-3 px-3 text-center" },
-											React.createElement(
-												"button",
-												{
-													onClick: () => handleSelectSatdikDrilldown(r.satdikId),
-													className:
-														"px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-cyan-900/60 text-cyan-300 border border-slate-700 hover:border-cyan-500/50 text-[11px] font-semibold transition-all inline-flex items-center gap-1"
-												},
-												"Detail",
-												React.createElement(ChevronRight, { className: "w-3 h-3" })
-											)
+											{ className: "py-3 px-3 text-center whitespace-nowrap" },
+											React.createElement(TableActionButton, {
+												variant: "view",
+												onClick: () => handleSelectSatdikDrilldown(r.satdikId),
+												label: "Rincian",
+												trailingIcon: ChevronRight,
+												title: `Tampilkan rincian fasilitas ${r.shortName || r.satdikName || r.satdikId}`
+											})
 										)
 									);
 								})
@@ -12636,28 +12748,13 @@ const TambakKolamView = window.__TambakKolamView;
 											`Thn: ${f.tahunPengadaan || "-"} • ID: ${f.id}`
 										),
 										canEditSatdik(f.satdikId) &&
-											React.createElement(
-												"div",
-												{ className: "flex items-center gap-1.5" },
-												React.createElement(
-													"button",
-													{
-														onClick: () => openEditModal(f),
-														className: "p-1 rounded-lg text-slate-400 hover:text-cyan-400 hover:bg-slate-700 transition-colors",
-														title: "Ubah Data"
-													},
-													React.createElement(Edit3, { className: "w-3.5 h-3.5" })
-												),
-												React.createElement(
-													"button",
-													{
-														onClick: () => handleDeleteClick(f),
-														className: "p-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-700 transition-colors",
-														title: "Hapus Data"
-													},
-													React.createElement(TrashIcon, { className: "w-3.5 h-3.5" })
-												)
-											)
+											React.createElement(TableRowActions, {
+												canManage: true,
+												onEdit: () => openEditModal(f),
+												onDelete: () => handleDeleteClick(f),
+												editTitle: `Ubah Fasilitas: ${f.nama}`,
+												deleteTitle: `Hapus Fasilitas: ${f.nama}`
+											})
 									)
 								);
 						  })
@@ -12796,7 +12893,7 @@ const TambakKolamView = window.__TambakKolamView;
 									),
 									React.createElement("th", { className: "py-3 px-3" }, "Spesifikasi & Standar Mutu"),
 									React.createElement("th", { className: "py-3 px-3 text-center" }, "Thn"),
-									canEdit && React.createElement("th", { className: "py-3 px-3 text-center" }, "Aksi")
+									canEdit && React.createElement("th", { className: "py-3 px-3 text-center whitespace-nowrap w-24" }, "Aksi")
 								)
 							),
 							React.createElement(
@@ -12915,32 +13012,13 @@ const TambakKolamView = window.__TambakKolamView;
 													React.createElement(
 														"td",
 														{ className: "py-3 px-3 text-center whitespace-nowrap" },
-														canEditSatdik(f.satdikId)
-															? React.createElement(
-																	"div",
-																	{ className: "flex items-center justify-center gap-1" },
-																	React.createElement(
-																		"button",
-																		{
-																			onClick: () => openEditModal(f),
-																			className:
-																				"p-1.5 rounded-lg text-slate-300 hover:text-cyan-400 hover:bg-slate-700 transition-colors",
-																			title: "Ubah Fasilitas"
-																		},
-																		React.createElement(Edit3, { className: "w-3.5 h-3.5" })
-																	),
-																	React.createElement(
-																		"button",
-																		{
-																			onClick: () => handleDeleteClick(f),
-																			className:
-																				"p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-slate-700 transition-colors",
-																			title: "Hapus Fasilitas"
-																		},
-																		React.createElement(TrashIcon, { className: "w-3.5 h-3.5" })
-																	)
-															  )
-															: React.createElement("span", { className: "text-[10px] text-slate-500 italic" }, "Lihat")
+														React.createElement(TableRowActions, {
+															canManage: canEditSatdik(f.satdikId),
+															onEdit: () => openEditModal(f),
+															onDelete: () => handleDeleteClick(f),
+															editTitle: `Ubah Fasilitas: ${f.nama}`,
+															deleteTitle: `Hapus Fasilitas: ${f.nama}`
+														})
 													)
 											);
 									  })
@@ -12949,7 +13027,7 @@ const TambakKolamView = window.__TambakKolamView;
 											null,
 											React.createElement(
 												"td",
-												{ colSpan: 10, className: "py-10 text-center text-slate-400" },
+												{ colSpan: canEdit ? 10 : 9, className: "py-10 text-center text-slate-400" },
 												"Tidak ada data fasilitas pembelajaran yang cocok dengan filter."
 											)
 									  )
@@ -12958,66 +13036,14 @@ const TambakKolamView = window.__TambakKolamView;
 					),
 
 					// Pagination Controls
-					pageSize !== "ALL" &&
-						totalPages > 1 &&
-						React.createElement(
-							"div",
-							{ className: "p-3 sm:p-4 border-t border-slate-700/80 flex items-center justify-between text-xs" },
-							React.createElement(
-								"span",
-								{ className: "text-slate-400 text-[11px]" },
-								`Menampilkan ${(currentPage - 1) * Number(pageSize) + 1} - ${Math.min(
-									currentPage * Number(pageSize),
-									sortedFacilities.length
-								)} dari total ${sortedFacilities.length} fasilitas`
-							),
-							React.createElement(
-								"div",
-								{ className: "flex items-center gap-1" },
-								React.createElement(
-									"button",
-									{
-										onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-										disabled: currentPage === 1,
-										className:
-											"px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-800"
-									},
-									React.createElement(ChevronLeft, { className: "w-3.5 h-3.5" })
-								),
-								Array.from({ length: totalPages }).map((_, i) => {
-									const p = i + 1;
-									if (p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)) {
-										return React.createElement(
-											"button",
-											{
-												key: p,
-												onClick: () => setCurrentPage(p),
-												className: `px-2.5 py-1 rounded-lg text-xs font-semibold ${
-													currentPage === p
-														? "bg-cyan-600 text-white"
-														: "bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800"
-												}`
-											},
-											p
-										);
-									}
-									if (p === currentPage - 2 || p === currentPage + 2) {
-										return React.createElement("span", { key: p, className: "px-1 text-slate-500" }, "...");
-									}
-									return null;
-								}),
-								React.createElement(
-									"button",
-									{
-										onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-										disabled: currentPage === totalPages,
-										className:
-											"px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-800"
-									},
-									React.createElement(ChevronRight, { className: "w-3.5 h-3.5" })
-								)
-							)
-						)
+					React.createElement(TablePaginationBar, {
+						currentPage,
+						totalPages,
+						totalItems: sortedFacilities.length,
+						pageSize,
+						onPageChange: setCurrentPage,
+						itemLabel: "fasilitas"
+					})
 				),
 
 			// 6. MODAL TAMBAH / UBAH FASILITAS PEMBELAJARAN
@@ -13390,25 +13416,6 @@ const PembelajaranView = window.__PembelajaranView;
 		List,
 		Activity
 	} = window.__VENDOR__.Lucide;
-
-	function TrashIcon({ className = "w-4 h-4" }) {
-		return React.createElement(
-			"svg",
-			{
-				className,
-				viewBox: "0 0 24 24",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "2",
-				strokeLinecap: "round",
-				strokeLinejoin: "round"
-			},
-			React.createElement("polyline", { points: "3 6 5 6 21 6" }),
-			React.createElement("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }),
-			React.createElement("line", { x1: "10", y1: "11", x2: "10", y2: "17" }),
-			React.createElement("line", { x1: "14", y1: "11", x2: "14", y2: "17" })
-		);
-	}
 
 	function fmtInt(n) {
 		const num = Number(n) || 0;
@@ -13913,7 +13920,7 @@ const PembelajaranView = window.__PembelajaranView;
 						/* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" }, sortedParcels.length, " Bidang")
 					),
 					/* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" },
-						"Menampilkan ", (currentPage - 1) * pageSize + 1, " - ", Math.min(currentPage * pageSize, sortedParcels.length), " dari ", sortedParcels.length, " bidang tanah"
+						"Menampilkan ", sortedParcels.length > 0 ? (currentPage - 1) * pageSize + 1 : 0, " - ", Math.min(currentPage * pageSize, sortedParcels.length), " dari ", sortedParcels.length, " bidang tanah"
 					)
 				),
 
@@ -13942,7 +13949,7 @@ const PembelajaranView = window.__PembelajaranView;
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3" }, "Lokasi"),
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3" }, "Keterangan"),
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 text-center" }, "Foto Satelit"),
-								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 text-center w-20" }, "Aksi")
+								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 text-center whitespace-nowrap w-24" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -14010,31 +14017,14 @@ const PembelajaranView = window.__PembelajaranView;
 											)
 										),
 										/* Aksi */
-										canEdit && /* @__PURE__ */ React.createElement("td", { className: "py-3 px-3 text-center" },
-											canEditSatdik(p.satdikId) ? (
-												/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-center gap-1.5" },
-													/* Edit Button */
-													/* @__PURE__ */ React.createElement("button", {
-														type: "button",
-														onClick: () => openEditModal(p),
-														className: "p-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white transition shadow-sm",
-														title: "Ubah Data Bidang Tanah"
-													},
-														/* @__PURE__ */ React.createElement(Edit3, { className: "w-3.5 h-3.5" })
-													),
-													/* Delete Button */
-													/* @__PURE__ */ React.createElement("button", {
-														type: "button",
-														onClick: () => handleDelete(p.id, p.namaBidang || p.noSertifikat || "Bidang Tanah"),
-														className: "p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition shadow-sm",
-														title: "Hapus Bidang Tanah"
-													},
-														/* @__PURE__ */ React.createElement(TrashIcon, { className: "w-3.5 h-3.5" })
-													)
-												)
-											) : (
-												/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-500 italic" }, "Terkunci")
-											)
+										canEdit && /* @__PURE__ */ React.createElement("td", { className: "py-3 px-3 text-center whitespace-nowrap" },
+											/* @__PURE__ */ React.createElement(TableRowActions, {
+												canManage: canEditSatdik(p.satdikId),
+												onEdit: () => openEditModal(p),
+												onDelete: () => handleDelete(p.id, p.namaBidang || p.noSertifikat || "Bidang Tanah"),
+												editTitle: "Ubah Data Bidang Tanah",
+												deleteTitle: "Hapus Bidang Tanah"
+											})
 										)
 									);
 								})
@@ -14052,37 +14042,14 @@ const PembelajaranView = window.__PembelajaranView;
 				),
 
 				/* Pagination Controls */
-				totalPages > 1 && /* @__PURE__ */ React.createElement("div", { className: "p-4 border-t border-slate-700/70 flex items-center justify-between text-xs text-slate-400" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"Halaman ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, currentPage), " dari ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, totalPages)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" },
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: currentPage === 1,
-							onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-							className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-						},
-							/* @__PURE__ */ React.createElement(ChevronLeft, { className: "w-4 h-4" })
-						),
-						Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
-							/* @__PURE__ */ React.createElement("button", {
-								key: pg,
-								type: "button",
-								onClick: () => setCurrentPage(pg),
-								className: `px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${currentPage === pg ? "bg-cyan-600 border-cyan-500 text-white font-semibold shadow-sm" : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800"}`
-							}, pg)
-						)),
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: currentPage === totalPages,
-							onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-							className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-						},
-							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" })
-						)
-					)
-				)
+				/* @__PURE__ */ React.createElement(TablePaginationBar, {
+					currentPage,
+					totalPages,
+					totalItems: sortedParcels.length,
+					pageSize,
+					onPageChange: setCurrentPage,
+					itemLabel: "bidang tanah"
+				})
 			),
 
 			/* View mode REKAPITULASI 18 SATDIK */
@@ -14444,25 +14411,6 @@ const TanahView = window.__TanahView;
 		List,
 		Activity
 	} = window.__VENDOR__.Lucide;
-
-	function TrashIcon({ className = "w-4 h-4" }) {
-		return React.createElement(
-			"svg",
-			{
-				className,
-				viewBox: "0 0 24 24",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "2",
-				strokeLinecap: "round",
-				strokeLinejoin: "round"
-			},
-			React.createElement("polyline", { points: "3 6 5 6 21 6" }),
-			React.createElement("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }),
-			React.createElement("line", { x1: "10", y1: "11", x2: "10", y2: "17" }),
-			React.createElement("line", { x1: "14", y1: "11", x2: "14", y2: "17" })
-		);
-	}
 
 	function fmtInt(n) {
 		const num = Number(n) || 0;
@@ -14951,7 +14899,7 @@ const TanahView = window.__TanahView;
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3" }, "ID Transmitter"),
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3" }, "Status BMN"),
 								/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3" }, "Keterangan"),
-								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-2.5 text-center w-20" }, "Aksi")
+								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-2.5 text-center whitespace-nowrap w-24" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -15006,29 +14954,14 @@ const TanahView = window.__TanahView;
 											/* @__PURE__ */ React.createElement("p", { className: "whitespace-normal break-words leading-relaxed" }, v.keterangan || "-")
 										),
 										/* Aksi */
-										canEdit && /* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-center" },
-											canEditSatdik(v.satdikId) ? (
-												/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-center gap-1.5" },
-													/* @__PURE__ */ React.createElement("button", {
-														type: "button",
-														onClick: () => openEditModal(v),
-														className: "p-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white transition shadow-sm",
-														title: "Ubah Data Kapal Latih"
-													},
-														/* @__PURE__ */ React.createElement(Edit3, { className: "w-3.5 h-3.5" })
-													),
-													/* @__PURE__ */ React.createElement("button", {
-														type: "button",
-														onClick: () => handleDelete(v.id, v.namaKapal || "Kapal Latih"),
-														className: "p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition shadow-sm",
-														title: "Hapus Kapal Latih"
-													},
-														/* @__PURE__ */ React.createElement(TrashIcon, { className: "w-3.5 h-3.5" })
-													)
-												)
-											) : (
-												/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-500 italic" }, "Terkunci")
-											)
+										canEdit && /* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-center whitespace-nowrap" },
+											/* @__PURE__ */ React.createElement(TableRowActions, {
+												canManage: canEditSatdik(v.satdikId),
+												onEdit: () => openEditModal(v),
+												onDelete: () => handleDelete(v.id, v.namaKapal || "Kapal Latih"),
+												editTitle: `Ubah Data Kapal Latih: ${v.namaKapal || v.id}`,
+												deleteTitle: `Hapus Kapal Latih: ${v.namaKapal || v.id}`
+											})
 										)
 									);
 								})
@@ -15046,37 +14979,14 @@ const TanahView = window.__TanahView;
 				),
 
 				/* Pagination Controls */
-				totalPages > 1 && /* @__PURE__ */ React.createElement("div", { className: "p-4 border-t border-slate-700/70 flex items-center justify-between text-xs text-slate-400" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"Halaman ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, currentPage), " dari ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, totalPages)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" },
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: currentPage === 1,
-							onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-							className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-						},
-							/* @__PURE__ */ React.createElement(ChevronLeft, { className: "w-4 h-4" })
-						),
-						Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
-							/* @__PURE__ */ React.createElement("button", {
-								key: pg,
-								type: "button",
-								onClick: () => setCurrentPage(pg),
-								className: `px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${currentPage === pg ? "bg-cyan-600 border-cyan-500 text-white font-semibold shadow-sm" : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800"}`
-							}, pg)
-						)),
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: currentPage === totalPages,
-							onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-							className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-						},
-							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" })
-						)
-					)
-				)
+				/* @__PURE__ */ React.createElement(TablePaginationBar, {
+					currentPage,
+					totalPages,
+					totalItems: sortedVessels.length,
+					pageSize,
+					onPageChange: setCurrentPage,
+					itemLabel: "armada kapal"
+				})
 			),
 
 			/* View mode REKAPITULASI 18 SATDIK */
@@ -15353,25 +15263,6 @@ const KapalView = window.__KapalView;
 		List,
 		Activity
 	} = window.__VENDOR__.Lucide;
-
-	function TrashIcon({ className = "w-4 h-4" }) {
-		return React.createElement(
-			"svg",
-			{
-				className,
-				viewBox: "0 0 24 24",
-				fill: "none",
-				stroke: "currentColor",
-				strokeWidth: "2",
-				strokeLinecap: "round",
-				strokeLinejoin: "round"
-			},
-			React.createElement("polyline", { points: "3 6 5 6 21 6" }),
-			React.createElement("path", { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" }),
-			React.createElement("line", { x1: "10", y1: "11", x2: "10", y2: "17" }),
-			React.createElement("line", { x1: "14", y1: "11", x2: "14", y2: "17" })
-		);
-	}
 
 	function fmtInt(n) {
 		const num = Number(n) || 0;
@@ -15831,7 +15722,7 @@ const KapalView = window.__KapalView;
 									"Luas",
 									sortField === "luasM2" && (sortOrder === "asc" ? " ▲" : " ▼")
 								),
-								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-2.5 text-center w-20" }, "Aksi")
+								canEdit && /* @__PURE__ */ React.createElement("th", { className: "py-3 px-2.5 text-center whitespace-nowrap w-24" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -15870,29 +15761,14 @@ const KapalView = window.__KapalView;
 										/* 6. Luas */
 										/* @__PURE__ */ React.createElement("td", { className: "py-3 px-3 text-right font-mono font-bold text-cyan-300 whitespace-nowrap" }, Number(g.luasM2) > 0 ? `${fmtInt(g.luasM2)} m²` : "-"),
 										/* Aksi */
-										canEdit && /* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-center" },
-											canEditSatdik(g.satdikId) ? (
-												/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-center gap-1.5" },
-													/* @__PURE__ */ React.createElement("button", {
-														type: "button",
-														onClick: () => openEditModal(g),
-														className: "p-1.5 rounded-lg bg-slate-800 hover:bg-cyan-600 text-slate-300 hover:text-white transition shadow-sm",
-														title: "Ubah Data Gedung"
-													},
-														/* @__PURE__ */ React.createElement(Edit3, { className: "w-3.5 h-3.5" })
-													),
-													/* @__PURE__ */ React.createElement("button", {
-														type: "button",
-														onClick: () => handleDelete(g.id, g.namaGedung || "Gedung"),
-														className: "p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white transition shadow-sm",
-														title: "Hapus Gedung"
-													},
-														/* @__PURE__ */ React.createElement(TrashIcon, { className: "w-3.5 h-3.5" })
-													)
-												)
-											) : (
-												/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-500 italic" }, "Terkunci")
-											)
+										canEdit && /* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-center whitespace-nowrap" },
+											/* @__PURE__ */ React.createElement(TableRowActions, {
+												canManage: canEditSatdik(g.satdikId),
+												onEdit: () => openEditModal(g),
+												onDelete: () => handleDelete(g.id, g.namaGedung || "Gedung"),
+												editTitle: `Ubah Data Gedung: ${g.namaGedung || g.id}`,
+												deleteTitle: `Hapus Gedung: ${g.namaGedung || g.id}`
+											})
 										)
 									);
 								})
@@ -15910,37 +15786,14 @@ const KapalView = window.__KapalView;
 				),
 
 				/* Pagination Controls */
-				totalPages > 1 && /* @__PURE__ */ React.createElement("div", { className: "p-4 border-t border-slate-700/70 flex items-center justify-between text-xs text-slate-400" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"Halaman ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, currentPage), " dari ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, totalPages)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" },
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: currentPage === 1,
-							onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-							className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-						},
-							/* @__PURE__ */ React.createElement(ChevronLeft, { className: "w-4 h-4" })
-						),
-						Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
-							/* @__PURE__ */ React.createElement("button", {
-								key: pg,
-								type: "button",
-								onClick: () => setCurrentPage(pg),
-								className: `px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${currentPage === pg ? "bg-cyan-600 border-cyan-500 text-white font-semibold shadow-sm" : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800"}`
-							}, pg)
-						)),
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: currentPage === totalPages,
-							onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-							className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
-						},
-							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" })
-						)
-					)
-				)
+				/* @__PURE__ */ React.createElement(TablePaginationBar, {
+					currentPage,
+					totalPages,
+					totalItems: sortedItems.length,
+					pageSize,
+					onPageChange: setCurrentPage,
+					itemLabel: "gedung"
+				})
 			),
 
 			/* View mode REKAPITULASI 18 SATDIK */
@@ -16925,6 +16778,8 @@ const GedungView = window.__GedungView;
 
 		const [allUsers, setAllUsers] = useState([]);
 		const [userSearchQuery, setUserSearchQuery] = useState("");
+		const [userPage, setUserPage] = useState(1);
+		const userPageSize = 10;
 		const [userModal, setUserModal] = useState({ isOpen: false, mode: "create", data: null });
 		const [userModalSaving, setUserModalSaving] = useState(false);
 		const [userModalError, setUserModalError] = useState("");
@@ -17027,6 +16882,13 @@ const GedungView = window.__GedungView;
 				);
 			});
 		}, [allUsers, userSearchQuery]);
+
+		const userTotalPages = Math.max(1, Math.ceil(filteredUsers.length / userPageSize));
+		const safeUserPage = Math.min(userPage, userTotalPages);
+		const paginatedUsers = useMemo(() => {
+			const start = (safeUserPage - 1) * userPageSize;
+			return filteredUsers.slice(start, start + userPageSize);
+		}, [filteredUsers, safeUserPage, userPageSize]);
 
 		const stats = useMemo(() => {
 			let inputCount = 0;
@@ -17488,12 +17350,12 @@ const GedungView = window.__GedungView;
 								type: "text",
 								placeholder: "Cari nama, email, peran, satdik...",
 								value: userSearchQuery,
-								onChange: (e) => setUserSearchQuery(e.target.value),
+								onChange: (e) => { setUserSearchQuery(e.target.value); setUserPage(1); },
 								className: "w-full pl-8 pr-8 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 transition"
 							}),
 							userSearchQuery && /* @__PURE__ */ React.createElement("button", {
 								type: "button",
-								onClick: () => setUserSearchQuery(""),
+								onClick: () => { setUserSearchQuery(""); setUserPage(1); },
 								className: "absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
 							}, /* @__PURE__ */ React.createElement(X, { className: "w-3 h-3" }))
 						),
@@ -17521,7 +17383,7 @@ const GedungView = window.__GedungView;
 								/* @__PURE__ */ React.createElement("th", { className: "p-3.5" }, "Cakupan Satdik"),
 								/* @__PURE__ */ React.createElement("th", { className: "p-3.5" }, "Hak Akses (Permissions)"),
 								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-center" }, "Total Log"),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-center min-w-[130px]" }, "Aksi")
+								/* @__PURE__ */ React.createElement("th", { className: "p-3.5 text-center whitespace-nowrap w-24" }, "Aksi")
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
@@ -17531,7 +17393,7 @@ const GedungView = window.__GedungView;
 										? `Tidak ditemukan akun yang sesuai dengan kata kunci "${userSearchQuery}".`
 										: "Belum ada akun pengguna terdaftar."
 								)
-							) : filteredUsers.map((u) => {
+							) : paginatedUsers.map((u) => {
 								const userLogCount = (auditLogs || []).filter(
 									(l) => l.actorId === u.id || (l.actorEmail && l.actorEmail.toLowerCase() === u.email.toLowerCase())
 								).length;
@@ -17583,35 +17445,30 @@ const GedungView = window.__GedungView;
 									/* Total Log */
 									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center font-mono font-bold text-white" }, userLogCount),
 									/* Tombol Aksi */
-									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center" },
-										/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-center gap-1.5" },
-											/* Edit button */
-											/* @__PURE__ */ React.createElement("button", {
-												type: "button",
-												onClick: () => handleOpenUserModal("edit", u),
-												className: "px-2.5 py-1 rounded-lg bg-cyan-950/70 hover:bg-cyan-900 text-cyan-300 border border-cyan-700/50 transition-colors flex items-center gap-1 text-[11px] font-semibold",
-												title: `Edit Akun ${u.name}`
-											},
-												/* @__PURE__ */ React.createElement(Edit3, { className: "w-3 h-3 text-cyan-400" }),
-												/* @__PURE__ */ React.createElement("span", null, "Edit")
-											),
-											/* Delete button */
-											!isSuper && u.id !== currentUser?.id && /* @__PURE__ */ React.createElement("button", {
-												type: "button",
-												onClick: () => handleDeleteUserClick(u),
-												className: "px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-700/50 transition-colors flex items-center gap-1 text-[11px] font-semibold",
-												title: `Hapus Akun ${u.name}`
-											},
-												/* @__PURE__ */ React.createElement(X, { className: "w-3 h-3 text-rose-400" }),
-												/* @__PURE__ */ React.createElement("span", null, "Hapus")
-											)
-										)
+									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement(TableRowActions, {
+											canManage: true,
+											onEdit: () => handleOpenUserModal("edit", u),
+											onDelete: !isSuper && u.id !== currentUser?.id ? () => handleDeleteUserClick(u) : null,
+											editTitle: `Ubah Akun ${u.name}`,
+											deleteTitle: `Hapus Akun ${u.name}`
+										})
 									)
 								);
 							})
 						)
 					)
-				)
+				),
+
+				/* Pagination Akun Pengguna */
+				/* @__PURE__ */ React.createElement(TablePaginationBar, {
+					currentPage: safeUserPage,
+					totalPages: userTotalPages,
+					totalItems: filteredUsers.length,
+					pageSize: userPageSize,
+					onPageChange: setUserPage,
+					itemLabel: "akun pengguna"
+				})
 			),
 
 			/* 4B. TAMPILAN TABEL LOG INPUT DATABASE & LOG PENGHAPUSAN DATA */
@@ -17839,38 +17696,29 @@ const GedungView = window.__GedungView;
 
 									/* 7. Aksi Admin */
 									/* @__PURE__ */ React.createElement("td", { className: "p-3.5 text-center whitespace-nowrap align-top" },
-										/* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center gap-1.5" },
-											/* @__PURE__ */ React.createElement("button", {
-												type: "button",
+										/* @__PURE__ */ React.createElement(TableRowActions, {
+											canManage: true,
+											onDelete: onDeleteLog ? () => {
+												if (window.confirm(`Hapus catatan log ${log.id} ini dari daftar audit?`)) {
+													onDeleteLog(log.id);
+												}
+											} : null,
+											deleteTitle: "Hapus catatan log ini"
+										},
+											/* @__PURE__ */ React.createElement(TableActionButton, {
+												variant: "view",
+												icon: Eye,
+												label: "Detail",
 												onClick: () => handleOpenLogDetail(log),
-												className: "px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors",
 												title: "Lihat rincian lengkap field database, diff, & JSON"
-											},
-												/* @__PURE__ */ React.createElement(Eye, { className: "w-3.5 h-3.5" }),
-												/* @__PURE__ */ React.createElement("span", null, "Detail")
-											),
-											canRestore && /* @__PURE__ */ React.createElement("button", {
-												type: "button",
+											}),
+											canRestore && /* @__PURE__ */ React.createElement(TableActionButton, {
+												variant: "restore",
 												disabled: restoringId === log.id,
 												onClick: () => handleRestoreClick(log),
-												className: "px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-[11px] font-bold inline-flex items-center gap-1 transition-colors",
+												label: restoringId === log.id ? "..." : (restoreInfo?.btnLabel || "Pulihkan"),
 												title: restoreInfo?.title || "Pulihkan data ini ke kondisi semula"
-											},
-												/* @__PURE__ */ React.createElement(RotateCcw, { className: "w-3.5 h-3.5" }),
-												/* @__PURE__ */ React.createElement("span", null, restoringId === log.id ? "..." : (restoreInfo?.btnLabel || "Pulihkan"))
-											),
-											onDeleteLog && /* @__PURE__ */ React.createElement("button", {
-												type: "button",
-												onClick: () => {
-													if (window.confirm(`Hapus catatan log ${log.id} ini dari daftar audit?`)) {
-														onDeleteLog(log.id);
-													}
-												},
-												className: "p-1.5 rounded-lg bg-slate-900 hover:bg-rose-600 text-rose-400 hover:text-white border border-slate-700 transition-colors",
-												title: "Hapus catatan log ini"
-											},
-												/* @__PURE__ */ React.createElement(X, { className: "w-3.5 h-3.5" })
-											)
+											})
 										)
 									)
 								);
@@ -17886,23 +17734,14 @@ const GedungView = window.__GedungView;
 				),
 
 				/* Pagination */
-				totalPages > 1 && /* @__PURE__ */ React.createElement("div", { className: "px-4 py-3 bg-slate-900/80 border-t border-slate-800 flex items-center justify-between text-xs text-slate-300" },
-					/* @__PURE__ */ React.createElement("span", null, "Halaman ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, safePage), " dari ", totalPages),
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" },
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: safePage <= 1,
-							onClick: () => setCurrentPage((p) => Math.max(1, p - 1)),
-							className: "p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
-						}, /* @__PURE__ */ React.createElement(ChevronLeft, { className: "w-4 h-4" })),
-						/* @__PURE__ */ React.createElement("button", {
-							type: "button",
-							disabled: safePage >= totalPages,
-							onClick: () => setCurrentPage((p) => Math.min(totalPages, p + 1)),
-							className: "p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200"
-						}, /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" }))
-					)
-				)
+				/* @__PURE__ */ React.createElement(TablePaginationBar, {
+					currentPage: safePage,
+					totalPages,
+					totalItems: filteredLogs.length,
+					pageSize,
+					onPageChange: setCurrentPage,
+					itemLabel: "log aktivitas"
+				})
 			),
 
 			/* 5. MODAL DETAIL SNAPSHOT DATA DATABASE (FLEXIBLE & FULLSCREEN CAPABLE) */
