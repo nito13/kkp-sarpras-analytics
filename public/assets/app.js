@@ -8003,6 +8003,65 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 		return (Math.round((Number(n) || 0) * 10) / 10).toFixed(1);
 	}
 
+	const STANDAR_UPPER_ACRONYMS = new Set([
+		"KP", "KKP", "SDM", "K3", "IMO", "STCW", "STCW-F", "GMDSS", "ECDIS", "RADAR", "ARPA",
+		"BST", "BST-F", "ANKAPIN", "ATKAPIN", "CBT", "CBS", "CBA", "GPS", "GIS", "SIG",
+		"TIK", "TI", "IT", "PC", "AC", "DC", "CNC", "PLC", "MIG", "TIG", "SMAW", "UPI",
+		"TEFA", "TPI", "TPHP", "MP", "PI", "BP", "KALK", "BBM", "HACCP", "SNI", "ISO",
+		"DNA", "PCR", "PH", "DO", "BOD", "COD", "RAS", "LAN", "LCD", "LED", "TV", "CCTV",
+		"UPS", "VHF", "UHF", "SSB", "EPIRB", "SART", "AIS", "RPM", "HP", "KW", "KVA",
+		"I", "II", "III", "IV", "V", "VI"
+	]);
+	const STANDAR_LOWER_WORDS = new Set([
+		"dan", "atau", "di", "ke", "dari", "pada", "untuk", "dengan", "serta", "yang", "per"
+	]);
+
+	function formatReadableTitleCase(rawStr) {
+		const text = String(rawStr || "").trim();
+		if (!text) return "";
+		const tokens = text.split(/\s+/);
+		return tokens.map((tok, idx) => {
+			return tok.split("/").map((seg, segIdx) => {
+				const match = seg.match(/^([^A-Za-z0-9]*)([A-Za-z0-9-]+)([^A-Za-z0-9]*)$/);
+				if (!match) return seg;
+				const [, pre, core, post] = match;
+				const upperCore = core.toUpperCase();
+				if (STANDAR_UPPER_ACRONYMS.has(upperCore) || /^\d/.test(core)) {
+					return pre + upperCore + post;
+				}
+				const isAllUpperWord = core.length >= 2 && core === upperCore && /[A-Z]/.test(core);
+				const isAllLowerWord = core === core.toLowerCase() && /[a-z]/.test(core);
+				if (!isAllUpperWord && !isAllLowerWord) {
+					return seg;
+				}
+				const lowerCore = core.toLowerCase();
+				if ((idx > 0 || segIdx > 0) && STANDAR_LOWER_WORDS.has(lowerCore)) {
+					return pre + lowerCore + post;
+				}
+				return pre + lowerCore.charAt(0).toUpperCase() + lowerCore.slice(1) + post;
+			}).join("/");
+		}).join(" ");
+	}
+
+	function parseExecutiveGroupTitle(rawName) {
+		const full = String(rawName || "").trim();
+		const parenIdx = full.indexOf("(");
+		if (parenIdx <= 0) {
+			return { title: formatReadableTitleCase(full), subtitle: "" };
+		}
+		const mainPart = full.slice(0, parenIdx).trim();
+		let subPart = full.slice(parenIdx + 1).trim();
+		const openCount = (subPart.match(/\(/g) || []).length;
+		const closeCount = (subPart.match(/\)/g) || []).length;
+		if (subPart.endsWith(")") && closeCount > openCount) {
+			subPart = subPart.slice(0, -1).trim();
+		}
+		return {
+			title: formatReadableTitleCase(mainPart),
+			subtitle: formatReadableTitleCase(subPart)
+		};
+	}
+
 	window.__StandarProdiView = function StandarProdiView({ standarData, satdikList, currentUser, onAddItem, onUpdateItem, onDeleteItem, onOpenAddModal }) {
 		const { isDark } = useTheme();
 		const catalogRef = useRef(null);
@@ -8059,6 +8118,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 		const [secFilter, setSecFilter] = useState("ALL"); // "ALL" | "A" | "B"
 		const [gapFilter, setGapFilter] = useState("ALL"); // "ALL" | "KOSONG" | "KURANG" | "TERPENUHI"
 		const [viewMode, setViewMode] = useState("GROUP"); // "GROUP" | "FLAT"
+		const [groupSort, setGroupSort] = useState("CODE"); // "CODE" | "DEFICIT" | "HIGHEST"
 		const [itemSearch, setItemSearch] = useState("");
 		const [expandedGroups, setExpandedGroups] = useState({});
 		const [currentPage, setCurrentPage] = useState(1);
@@ -8339,6 +8399,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 						grpName: it.grpName,
 						groupNote: gNote,
 						items: [],
+						campusSet: new Set(),
 						fullCells: 0,
 						partCells: 0,
 						zeroCells: 0,
@@ -8346,13 +8407,14 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 					};
 					groups.push(gMap[key]);
 				}
-				const g = gMap[key];
+					const g = gMap[key];
 				g.items.push(it);
 				const sv = Number(it.stdVol) || 1;
 				matrixSatdikIds.forEach((sid) => {
 					if (it.real && it.real[sid] !== undefined) {
 						const rv = Number(it.real[sid]) || 0;
 						g.totalCells += 1;
+						g.campusSet.add(sid);
 						if (rv >= sv) g.fullCells += 1;
 						else if (rv > 0) g.partCells += 1;
 						else g.zeroCells += 1;
@@ -8361,6 +8423,49 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 			});
 			return groups;
 		}, [filteredItems, matrixSatdikIds, bidangMap]);
+
+		const sortedGroupedCatalog = useMemo(() => {
+			const arr = [...groupedCatalog];
+			if (groupSort === "DEFICIT") {
+				arr.sort((a, b) => {
+					const pctA = a.totalCells > 0 ? a.fullCells / a.totalCells : 1;
+					const pctB = b.totalCells > 0 ? b.fullCells / b.totalCells : 1;
+					return pctA - pctB || b.zeroCells - a.zeroCells;
+				});
+			} else if (groupSort === "HIGHEST") {
+				arr.sort((a, b) => {
+					const pctA = a.totalCells > 0 ? a.fullCells / a.totalCells : 0;
+					const pctB = b.totalCells > 0 ? b.fullCells / b.totalCells : 0;
+					return pctB - pctA || b.fullCells - a.fullCells;
+				});
+			}
+			return arr;
+		}, [groupedCatalog, groupSort]);
+
+		const catalogExecTotals = useMemo(() => {
+			let full = 0;
+			let part = 0;
+			let zero = 0;
+			let total = 0;
+			const campusSet = new Set();
+			groupedCatalog.forEach((g) => {
+				full += g.fullCells;
+				part += g.partCells;
+				zero += g.zeroCells;
+				total += g.totalCells;
+				g.campusSet.forEach((sid) => campusSet.add(sid));
+			});
+			return {
+				full,
+				part,
+				zero,
+				total,
+				campusCount: campusSet.size || matrixSatdikIds.length,
+				pctFull: total > 0 ? Math.round((full / total) * 100) : 0,
+				pctPart: total > 0 ? Math.round((part / total) * 100) : 0,
+				pctZero: total > 0 ? Math.round((zero / total) * 100) : 0
+			};
+		}, [groupedCatalog, matrixSatdikIds]);
 
 		// Buka otomatis 2 grup pertama saat berpindah bidang
 		useEffect(() => {
@@ -8405,6 +8510,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 			setGapFilter("ALL");
 			setItemSearch("");
 			setViewMode("GROUP");
+			setGroupSort("CODE");
 			setCurrentPage(1);
 		};
 
@@ -8532,114 +8638,159 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 
 		// Helper render tabel matriks untuk sekumpulan item
 		const renderMatrixTable = (itemsSubset, showBidangCol) => {
-			return /* @__PURE__ */ React.createElement("div", { className: "overflow-x-auto" },
-				/* @__PURE__ */ React.createElement("table", { className: "w-full text-left text-xs border-collapse" },
-					/* @__PURE__ */ React.createElement("thead", null,
-						/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/90 text-slate-300 border-b border-slate-700/80 font-semibold uppercase tracking-wider text-[10px]" },
-							/* @__PURE__ */ React.createElement("th", { className: "p-3 w-16" }, "Kode"),
-							showBidangCol && /* @__PURE__ */ React.createElement("th", { className: "p-3" }, "Rumpun Prodi"),
-							/* @__PURE__ */ React.createElement("th", { className: "p-3 min-w-[220px]" }, "Jenis Prasarana / Sarana Standar"),
-							/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap" }, "Standar Minimal"),
-							matrixSatdikIds.map((sid) => {
-								const sat = satdikMap[sid];
-								const shortLabel = sat?.shortName
-									? sat.shortName.replace("Politeknik KP ", "PKP ").replace("Politeknik ", "")
-									: sid;
-								return /* @__PURE__ */ React.createElement("th", {
-									key: sid,
-									className: "p-2.5 text-center whitespace-nowrap",
-									title: sat?.name || sid
-								}, shortLabel);
-							}),
-							/* @__PURE__ */ React.createElement("th", { className: "p-3 min-w-[180px]" }, "Kondisi / Catatan Audit"),
-							/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap w-24" }, "Aksi")
+			const showCampusCoverageCol = matrixSatdikIds.length > 1;
+			return /* @__PURE__ */ React.createElement("div", null,
+				/* Panduan Baca Cepat Matriks untuk Pimpinan */
+				/* @__PURE__ */ React.createElement("div", { className: "std-exec-matrix-legend" },
+					/* @__PURE__ */ React.createElement("div", { className: "std-exec-legend-items" },
+						/* @__PURE__ */ React.createElement("span", { className: "font-bold" }, "Panduan Angka Kampus:"),
+						/* @__PURE__ */ React.createElement("span", { className: "std-exec-legend-chip std-exec-bd-good" },
+							/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-emerald-500 inline-block" }),
+							"Hijau = Memenuhi Standar"
+						),
+						/* @__PURE__ */ React.createElement("span", { className: "std-exec-legend-chip std-exec-bd-warn" },
+							/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-amber-500 inline-block" }),
+							"Kuning = Tersedia tapi Kurang"
+						),
+						/* @__PURE__ */ React.createElement("span", { className: "std-exec-legend-chip std-exec-bd-crit" },
+							/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-rose-500 inline-block" }),
+							"Merah (0) = Belum Tersedia"
 						)
 					),
-					/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
-						itemsSubset.map((it) => {
-							const sv = Number(it.stdVol) || 1;
-							const secBadge = it.sec === "A"
-								? "bg-sky-500/15 text-sky-400 border border-sky-500/30"
-								: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
-							const kondisiMap = {
-								B: { label: "Kondisi: Baik (B)", cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
-								Baik: { label: "Kondisi: Baik (B)", cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
-								RR: { label: "Rusak Ringan (RR)", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" },
-								"Rusak Ringan": { label: "Rusak Ringan (RR)", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" },
-								RB: { label: "Rusak Berat (RB)", cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30" },
-								"Rusak Berat": { label: "Rusak Berat (RB)", cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30" }
-							};
-							const kondInfo = it.kondisi ? kondisiMap[it.kondisi] : null;
-
-							return /* @__PURE__ */ React.createElement("tr", { key: it.id, className: "hover:bg-slate-700/40 transition-colors" },
-								/* Kode */
-								/* @__PURE__ */ React.createElement("td", { className: "p-3 font-mono text-[10px] text-slate-400 whitespace-nowrap" },
-									/* @__PURE__ */ React.createElement("span", { className: `inline-block px-1.5 py-0.5 rounded font-bold mr-1 ${secBadge}` }, it.sec),
-									it.no || "-"
-								),
-								/* Rumpun bila mode lintas bidang */
-								showBidangCol && /* @__PURE__ */ React.createElement("td", { className: "p-3 text-[11px] font-semibold text-cyan-400 whitespace-nowrap" },
-									bidangMap[it.bidangId]?.nama || it.bidangId
-								),
-								/* Nama Item + Konteks Sub-ruang */
-								/* @__PURE__ */ React.createElement("td", { className: "p-3" },
-									/* @__PURE__ */ React.createElement("div", { className: "font-semibold text-white leading-snug" }, it.nama),
-									/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 mt-0.5" },
-										showBidangCol && /* @__PURE__ */ React.createElement("span", { className: "font-mono text-slate-300" }, it.grpCode, " ", it.grpName, it.subGrp ? " • " : ""),
-										it.subGrp && /* @__PURE__ */ React.createElement("span", null, it.subGrp)
-									)
-								),
-								/* Standar Minimal */
-								/* @__PURE__ */ React.createElement("td", { className: "p-3 text-center whitespace-nowrap" },
-									/* @__PURE__ */ React.createElement("span", { className: "font-mono font-bold text-white text-xs" }, fmtInt(sv)),
-									/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 ml-1" }, it.satuan)
-								),
-								/* Kolom Realisasi per Kampus */
+					canEdit && /* @__PURE__ */ React.createElement("span", { className: "text-[11px] opacity-80" }, "Klik angka pada kolom kampus untuk memperbarui data")
+				),
+				/* @__PURE__ */ React.createElement("div", { className: "overflow-x-auto" },
+					/* @__PURE__ */ React.createElement("table", { className: "w-full text-left text-xs border-collapse" },
+						/* @__PURE__ */ React.createElement("thead", null,
+							/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/90 text-slate-300 border-b border-slate-700/80 font-semibold uppercase tracking-wider text-[10px]" },
+								/* @__PURE__ */ React.createElement("th", { className: "p-3 w-16" }, "Kode"),
+								showBidangCol && /* @__PURE__ */ React.createElement("th", { className: "p-3" }, "Rumpun Prodi"),
+								/* @__PURE__ */ React.createElement("th", { className: "p-3 min-w-[230px]" }, "Jenis Prasarana / Sarana Standar"),
+								/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap" }, "Vol. Standar"),
+								showCampusCoverageCol && /* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap" }, "Cakupan Kampus"),
 								matrixSatdikIds.map((sid) => {
-									const hasCell = it.real && it.real[sid] !== undefined;
-									if (!hasCell) {
-										return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2.5 text-center text-slate-500 font-mono" }, "—");
-									}
-									const rv = Number(it.real[sid]) || 0;
-									const cellCls = rv >= sv
-										? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-										: rv > 0
-											? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-											: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
-									const isEditableForUser = canEdit && (!lockedSatdik || lockedSatdik === sid);
-									return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2 text-center" },
-										/* @__PURE__ */ React.createElement("button", {
-											type: "button",
-											onClick: (e) => {
-												e.stopPropagation();
-												if (isEditableForUser) {
-													openEditItemModal(it, sid);
-												}
-											},
-											className: `inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded font-mono font-bold text-[11px] ${cellCls} ${isEditableForUser ? "hover:ring-2 hover:ring-cyan-400 hover:scale-105 cursor-pointer transition-transform" : "cursor-default"}`,
-											title: `${rv >= sv ? `Terpenuhi (${rv}/${sv} ${it.satuan})` : rv > 0 ? `Kurang ${sv - rv} ${it.satuan} (${rv}/${sv})` : `Belum tersedia (0/${sv} ${it.satuan})`}${isEditableForUser ? " — Klik untuk mengedit ketersediaan kampus ini" : ""}`
-										}, fmtInt(rv))
-									);
+									const sat = satdikMap[sid];
+									const shortLabel = sat?.shortName
+										? sat.shortName.replace("Politeknik KP ", "PKP ").replace("Politeknik ", "")
+										: sid;
+									return /* @__PURE__ */ React.createElement("th", {
+										key: sid,
+										className: "p-2.5 text-center whitespace-nowrap",
+										title: sat?.name || sid
+									}, shortLabel);
 								}),
-								/* Catatan / Kondisi */
-								/* @__PURE__ */ React.createElement("td", { className: "p-3 text-[11px] text-slate-300" },
-									kondInfo && /* @__PURE__ */ React.createElement("span", { className: `inline-block px-2 py-0.5 rounded text-[10px] font-bold mr-1.5 mb-1 ${kondInfo.cls}` }, kondInfo.label),
-									it.ket
-										? /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 leading-relaxed" }, it.ket)
-										: (!kondInfo && /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—"))
-								),
-								/* Kolom Aksi */
-								/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap", onClick: (e) => e.stopPropagation() },
-									/* @__PURE__ */ React.createElement(TableRowActions, {
-										canManage: canEdit || canDelete,
-										onEdit: canEdit ? (e) => { e.stopPropagation(); openEditItemModal(it); } : null,
-										onDelete: canDelete ? (e) => { e.stopPropagation(); handleDeleteClick(it); } : null,
-										editTitle: `Ubah Item Standar: ${it.nama}`,
-										deleteTitle: `Hapus Item Standar: ${it.nama}`
-									})
-								)
-							);
-						})
+								/* @__PURE__ */ React.createElement("th", { className: "p-3 min-w-[175px]" }, "Kondisi / Catatan Audit"),
+								/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap w-24" }, "Aksi")
+							)
+						),
+						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
+							itemsSubset.map((it) => {
+								const sv = Number(it.stdVol) || 1;
+								const secBadge = it.sec === "A"
+									? "bg-sky-500/15 text-sky-400 border border-sky-500/30"
+									: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+								const kondisiMap = {
+									B: { label: "Kondisi: Baik (B)", cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
+									Baik: { label: "Kondisi: Baik (B)", cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
+									RR: { label: "Rusak Ringan (RR)", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" },
+									"Rusak Ringan": { label: "Rusak Ringan (RR)", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" },
+									RB: { label: "Rusak Berat (RB)", cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30" },
+									"Rusak Berat": { label: "Rusak Berat (RB)", cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30" }
+								};
+								const kondInfo = it.kondisi ? kondisiMap[it.kondisi] : null;
+
+								let itemCampusesTotal = 0;
+								let itemCampusesFull = 0;
+								matrixSatdikIds.forEach((sid) => {
+									if (it.real && it.real[sid] !== undefined) {
+										itemCampusesTotal += 1;
+										if ((Number(it.real[sid]) || 0) >= sv) itemCampusesFull += 1;
+									}
+								});
+								const itemCovPct = itemCampusesTotal > 0 ? Math.round((itemCampusesFull / itemCampusesTotal) * 100) : 0;
+								const itemCovCls = itemCovPct >= 70
+									? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+									: itemCovPct >= 40
+										? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+										: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
+
+								return /* @__PURE__ */ React.createElement("tr", { key: it.id, className: "hover:bg-slate-700/40 transition-colors" },
+									/* Kode */
+									/* @__PURE__ */ React.createElement("td", { className: "p-3 font-mono text-[10px] text-slate-400 whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement("span", { className: `inline-block px-1.5 py-0.5 rounded font-bold mr-1 ${secBadge}` }, it.sec),
+										it.no || "-"
+									),
+									/* Rumpun bila mode lintas bidang */
+									showBidangCol && /* @__PURE__ */ React.createElement("td", { className: "p-3 text-[11px] font-semibold text-cyan-400 whitespace-nowrap" },
+										bidangMap[it.bidangId]?.nama || it.bidangId
+									),
+									/* Nama Item + Konteks Sub-ruang */
+									/* @__PURE__ */ React.createElement("td", { className: "p-3" },
+										/* @__PURE__ */ React.createElement("div", { className: "font-semibold text-white leading-snug" }, formatReadableTitleCase(it.nama)),
+										(showBidangCol || it.subGrp) && /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 mt-0.5" },
+											showBidangCol && /* @__PURE__ */ React.createElement("span", { className: "font-mono text-slate-300" }, it.grpCode, " ", formatReadableTitleCase(it.grpName), it.subGrp ? " • " : ""),
+											it.subGrp && /* @__PURE__ */ React.createElement("span", null, formatReadableTitleCase(it.subGrp))
+										)
+									),
+									/* Standar Minimal */
+									/* @__PURE__ */ React.createElement("td", { className: "p-3 text-center whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement("span", { className: "font-mono font-bold text-white text-xs" }, fmtInt(sv)),
+										/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 ml-1" }, it.satuan)
+									),
+									/* Cakupan Kampus (Ringkasan Eksekutif per Item) */
+									showCampusCoverageCol && /* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement("span", {
+											className: `inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono font-bold text-[10px] ${itemCovCls}`,
+											title: `${itemCampusesFull} dari ${itemCampusesTotal} kampus penyelenggara telah memenuhi standar minimal (${itemCovPct}%)`
+										}, `${itemCampusesFull}/${itemCampusesTotal} Kampus`)
+									),
+									/* Kolom Realisasi per Kampus */
+									matrixSatdikIds.map((sid) => {
+										const hasCell = it.real && it.real[sid] !== undefined;
+										if (!hasCell) {
+											return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2.5 text-center text-slate-500 font-mono" }, "—");
+										}
+										const rv = Number(it.real[sid]) || 0;
+										const cellCls = rv >= sv
+											? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+											: rv > 0
+												? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+												: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
+										const isEditableForUser = canEdit && (!lockedSatdik || lockedSatdik === sid);
+										return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2 text-center" },
+											/* @__PURE__ */ React.createElement("button", {
+												type: "button",
+												onClick: (e) => {
+													e.stopPropagation();
+													if (isEditableForUser) {
+														openEditItemModal(it, sid);
+													}
+												},
+												className: `inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded font-mono font-bold text-[11px] ${cellCls} ${isEditableForUser ? "hover:ring-2 hover:ring-cyan-400 hover:scale-105 cursor-pointer transition-transform" : "cursor-default"}`,
+												title: `${satdikMap[sid]?.shortName || sid}: ${rv >= sv ? `Terpenuhi (${rv}/${sv} ${it.satuan})` : rv > 0 ? `Kurang ${sv - rv} ${it.satuan} (${rv}/${sv})` : `Belum tersedia (0/${sv} ${it.satuan})`}${isEditableForUser ? " — Klik untuk mengedit" : ""}`
+											}, fmtInt(rv))
+										);
+									}),
+									/* Catatan / Kondisi */
+									/* @__PURE__ */ React.createElement("td", { className: "p-3 text-[11px] text-slate-300" },
+										kondInfo && /* @__PURE__ */ React.createElement("span", { className: `inline-block px-2 py-0.5 rounded text-[10px] font-bold mr-1.5 mb-1 ${kondInfo.cls}` }, kondInfo.label),
+										it.ket
+											? /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 leading-relaxed" }, it.ket)
+											: (!kondInfo && /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—"))
+									),
+									/* Kolom Aksi */
+									/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap", onClick: (e) => e.stopPropagation() },
+										/* @__PURE__ */ React.createElement(TableRowActions, {
+											canManage: canEdit || canDelete,
+											onEdit: canEdit ? (e) => { e.stopPropagation(); openEditItemModal(it); } : null,
+											onDelete: canDelete ? (e) => { e.stopPropagation(); handleDeleteClick(it); } : null,
+											editTitle: `Ubah Item Standar: ${it.nama}`,
+											deleteTitle: `Hapus Item Standar: ${it.nama}`
+										})
+									)
+								);
+							})
+						)
 					)
 				)
 			);
@@ -8955,18 +9106,17 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 						/* @__PURE__ */ React.createElement("div", null,
 							/* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight flex flex-wrap items-center gap-2" },
 								/* @__PURE__ */ React.createElement(GraduationCap, { className: "w-4 h-4 text-cyan-400" }),
-								/* @__PURE__ */ React.createElement("span", null, "Katalog Hierarki Laboratorium, Workshop & Matriks Realisasi Item"),
-								activeCatalogBidangObj && /* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded-full text-[11px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" }, activeCatalogBidangObj.nama),
-								selectedSatdik !== "ALL" && satdikMap[selectedSatdik] && /* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" }, satdikMap[selectedSatdik].shortName)
+								/* @__PURE__ */ React.createElement("span", null, "Katalog Standar Laboratorium, Workshop & Realisasi Fasilitas"),
+								activeCatalogBidangObj && /* @__PURE__ */ React.createElement("span", { className: "px-2.5 py-0.5 rounded-full text-[11px] bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" }, activeCatalogBidangObj.nama),
+								selectedSatdik !== "ALL" && satdikMap[selectedSatdik] && /* @__PURE__ */ React.createElement("span", { className: "px-2.5 py-0.5 rounded-full text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" }, satdikMap[selectedSatdik].shortName)
 							),
-							/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mt-0.5" }, "Buka grup fasilitas (A.1 / B.2.1) untuk memeriksa volume standar minimal vs ketersediaan riil di tiap kampus beserta catatan audit.")
+							/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mt-0.5" }, "Ringkasan ketercapaian ruang praktik dan peralatan standar kurikulum di setiap kampus. Klik baris grup fasilitas untuk melihat rincian per kampus.")
 						),
-						/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 text-xs text-slate-400" },
-							/* @__PURE__ */ React.createElement("span", null, "Menampilkan ", /* @__PURE__ */ React.createElement("strong", { className: "text-white" }, fmtInt(filteredItems.length)), " item standar"),
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 text-xs text-slate-400 flex-shrink-0" },
 							canEdit && /* @__PURE__ */ React.createElement("button", {
 								type: "button",
 								onClick: openAddItemModal,
-								className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs shadow-md shadow-cyan-600/30 transition-all hover:scale-[1.02] active:scale-[0.98] ml-1"
+								className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs shadow-md shadow-cyan-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
 							},
 								/* @__PURE__ */ React.createElement(PlusCircle, { className: "w-3.5 h-3.5" }),
 								/* @__PURE__ */ React.createElement("span", null, "Tambah Item")
@@ -8974,14 +9124,14 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 						)
 					),
 
-					/* Kontrol Pencarian, Pilihan Sheet Katalog, Filter Seksi, Filter Gap, & Mode Tampilan */
+					/* Kontrol Pencarian, Pilihan Prodi, Filter Kategori, & Filter Status */
 					/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5" },
 						/* Search */
 						/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 relative flex items-center" },
 							/* @__PURE__ */ React.createElement(Search, { className: "w-4 h-4 text-slate-400 search-input-icon" }),
 							/* @__PURE__ */ React.createElement("input", {
 								type: "text",
-								placeholder: "Cari simulator, kapal latih, lab, mikroskop, las...",
+								placeholder: "Cari nama laboratorium, simulator, kapal, alat praktik...",
 								value: itemSearch,
 								onChange: (e) => { setItemSearch(e.target.value); setCurrentPage(1); },
 								className: "w-full pl-9 pr-3 py-2 bg-slate-900 text-slate-200 placeholder-slate-400 text-xs rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
@@ -8995,9 +9145,9 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								className: "w-full py-2 px-3 bg-slate-900 text-slate-200 text-xs rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
 							},
 								availableBidang.map((b) => /* @__PURE__ */ React.createElement("option", { key: b.id, value: b.id },
-									`Sheet: ${b.nama} (${b.totalItems})`
+									`Prodi: ${b.nama} (${fmtInt(b.totalItems)} item)`
 								)),
-								/* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Semua 12 Sheet Sekaligus (Pencarian Lintas Prodi)")
+								/* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Semua 12 Rumpun Prodi (Lintas Kampus)")
 							)
 						),
 						/* Filter Seksi */
@@ -9007,9 +9157,9 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								onChange: (e) => { setSecFilter(e.target.value); setCurrentPage(1); },
 								className: "w-full py-2 px-3 bg-slate-900 text-slate-200 text-xs rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
 							},
-								/* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Seksi: PRASARANA & SARANA"),
-								/* @__PURE__ */ React.createElement("option", { value: "A" }, "PRASARANA"),
-								/* @__PURE__ */ React.createElement("option", { value: "B" }, "SARANA")
+								/* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Semua Kategori"),
+								/* @__PURE__ */ React.createElement("option", { value: "A" }, "Prasarana (Ruang/Lab)"),
+								/* @__PURE__ */ React.createElement("option", { value: "B" }, "Sarana (Alat Praktik)")
 							)
 						),
 						/* Filter Status Gap */
@@ -9020,82 +9170,203 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								className: "w-full py-2 px-3 bg-slate-900 text-slate-200 text-xs rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
 							},
 								/* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Status: Semua Ketersediaan"),
-								/* @__PURE__ */ React.createElement("option", { value: "KOSONG" }, "Gap Prioritas: Belum Ada (0)"),
-								/* @__PURE__ */ React.createElement("option", { value: "KURANG" }, "Defisit Kuantitas: Kurang dari Standar"),
-								/* @__PURE__ */ React.createElement("option", { value: "TERPENUHI" }, "Memenuhi Standar (≥ Vol Minimal)")
+								/* @__PURE__ */ React.createElement("option", { value: "KOSONG" }, "Prioritas: Belum Tersedia (0)"),
+								/* @__PURE__ */ React.createElement("option", { value: "KURANG" }, "Perlu Penguatan: Jumlah Kurang"),
+								/* @__PURE__ */ React.createElement("option", { value: "TERPENUHI" }, "Memadai: Sesuai Standar")
 							)
 						)
 					),
 
-					/* Sub-bar Mode Tampilan (Grup Accordion vs Tabel Datar) */
-					/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 pt-1" },
+					/* Strip Ringkasan Eksekutif Pimpinan + Filter Klik Cepat */
+					filteredItems.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "std-exec-summary" },
+						/* @__PURE__ */ React.createElement("div", { className: "std-exec-summary-scope" },
+							/* @__PURE__ */ React.createElement("span", { className: "font-bold text-white" }, "Ringkasan Cakupan:"),
+							/* @__PURE__ */ React.createElement("strong", { className: "text-cyan-400" }, `${fmtInt(groupedCatalog.length)} Grup Lab/Workshop`),
+							/* @__PURE__ */ React.createElement("span", { className: "opacity-50" }, "•"),
+							/* @__PURE__ */ React.createElement("strong", { className: "text-white" }, `${fmtInt(filteredItems.length)} Jenis Item Standar`),
+							/* @__PURE__ */ React.createElement("span", { className: "opacity-50" }, "•"),
+							catalogExecTotals.campusCount > 1
+								? /* @__PURE__ */ React.createElement("span", null,
+									"Dievaluasi di ",
+									/* @__PURE__ */ React.createElement("strong", { className: "text-white" }, `${catalogExecTotals.campusCount} Kampus`),
+									` (total ${fmtInt(catalogExecTotals.total)} titik pemenuhan)`
+								)
+								: /* @__PURE__ */ React.createElement("span", null,
+									"Kampus: ",
+									/* @__PURE__ */ React.createElement("strong", { className: "text-white" }, satdikMap[matrixSatdikIds[0]]?.shortName || "1 Kampus")
+								)
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "std-exec-summary-pills" },
+							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
+								onClick: () => { setGapFilter((prev) => (prev === "TERPENUHI" ? "ALL" : "TERPENUHI")); setCurrentPage(1); },
+								className: `std-exec-stat-pill std-exec-stat-good ${gapFilter === "TERPENUHI" ? "is-selected" : (gapFilter !== "ALL" ? "is-dimmed" : "")}`,
+								title: "Klik untuk memfilter hanya item yang sudah memenuhi standar"
+							},
+								/* @__PURE__ */ React.createElement("span", { className: "std-exec-stat-dot" }),
+								/* @__PURE__ */ React.createElement("span", null, `Sesuai Standar: ${fmtInt(catalogExecTotals.full)} (${catalogExecTotals.pctFull}%)`)
+							),
+							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
+								onClick: () => { setGapFilter((prev) => (prev === "KURANG" ? "ALL" : "KURANG")); setCurrentPage(1); },
+								className: `std-exec-stat-pill std-exec-stat-warn ${gapFilter === "KURANG" ? "is-selected" : (gapFilter !== "ALL" ? "is-dimmed" : "")}`,
+								title: "Klik untuk memfilter item yang sudah tersedia namun jumlahnya masih kurang dari standar"
+							},
+								/* @__PURE__ */ React.createElement("span", { className: "std-exec-stat-dot" }),
+								/* @__PURE__ */ React.createElement("span", null, `Jumlah Kurang: ${fmtInt(catalogExecTotals.part)} (${catalogExecTotals.pctPart}%)`)
+							),
+							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
+								onClick: () => { setGapFilter((prev) => (prev === "KOSONG" ? "ALL" : "KOSONG")); setCurrentPage(1); },
+								className: `std-exec-stat-pill std-exec-stat-crit ${gapFilter === "KOSONG" ? "is-selected" : (gapFilter !== "ALL" ? "is-dimmed" : "")}`,
+								title: "Klik untuk memfilter item prioritas yang sama sekali belum tersedia (0)"
+							},
+								/* @__PURE__ */ React.createElement("span", { className: "std-exec-stat-dot" }),
+								/* @__PURE__ */ React.createElement("span", null, `Belum Tersedia: ${fmtInt(catalogExecTotals.zero)} (${catalogExecTotals.pctZero}%)`)
+							)
+						)
+					),
+
+					/* Sub-bar Mode Tampilan, Urutan Prioritas Pimpinan, & Buka/Tutup Grup */
+					/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 pt-0.5" },
 						/* @__PURE__ */ React.createElement("div", { className: "inline-flex rounded-xl bg-slate-900 p-1 border border-slate-700/80" },
 							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
 								onClick: () => setViewMode("GROUP"),
 								className: `px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${viewMode === "GROUP" ? "bg-cyan-600 text-white" : "text-slate-400 hover:text-slate-200"}`
-							}, `Per Grup Lab / Workshop (${groupedCatalog.length})`),
+							}, `Ringkasan per Lab / Fasilitas (${groupedCatalog.length})`),
 							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
 								onClick: () => setViewMode("FLAT"),
 								className: `px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${viewMode === "FLAT" ? "bg-cyan-600 text-white" : "text-slate-400 hover:text-slate-200"}`
-							}, `Tabel Matriks Datar (${fmtInt(filteredItems.length)})`)
+							}, `Daftar Rincian Semua Item (${fmtInt(filteredItems.length)})`)
 						),
-						viewMode === "GROUP" && groupedCatalog.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 text-xs" },
+						viewMode === "GROUP" && groupedCatalog.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2 text-xs" },
+							/* @__PURE__ */ React.createElement("select", {
+								value: groupSort,
+								onChange: (e) => setGroupSort(e.target.value),
+								className: "py-1.5 px-2.5 bg-slate-900 text-slate-200 text-xs rounded-lg border border-slate-700 font-semibold focus:outline-none focus:border-cyan-500",
+								title: "Urutkan grup fasilitas berdasarkan prioritas evaluasi pimpinan"
+							},
+								/* @__PURE__ */ React.createElement("option", { value: "CODE" }, "Urutkan: Kode Kurikulum (A–B)"),
+								/* @__PURE__ */ React.createElement("option", { value: "DEFICIT" }, "Urutkan: Prioritas Defisit (Terendah)"),
+								/* @__PURE__ */ React.createElement("option", { value: "HIGHEST" }, "Urutkan: Kesiapan Tertinggi")
+							),
 							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
 								onClick: () => expandOrCollapseAll(true),
-								className: "px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-cyan-400 border border-slate-700 font-medium transition-colors"
-							}, "Buka Semua Grup"),
+								className: "px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-cyan-400 border border-slate-700 font-semibold transition-colors"
+							}, "Buka Semua"),
 							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
 								onClick: () => expandOrCollapseAll(false),
-								className: "px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 font-medium transition-colors"
+								className: "px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition-colors"
 							}, "Tutup Semua")
 						)
 					)
 				),
 
-				/* ISI KATALOG: MODE GRUP ACCORDION ATAU MODE TABEL DATAR */
+				/* ISI KATALOG: MODE GRUP ACCORDION EKSEKUTIF ATAU MODE TABEL DATAR */
 				filteredItems.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "p-10 text-center text-slate-400 text-xs" },
 					"Tidak ditemukan item standar sarpras yang cocok dengan kata kunci atau filter yang dipilih."
-				) : viewMode === "GROUP" ? /* @__PURE__ */ React.createElement("div", { className: "divide-y divide-slate-800" },
-					groupedCatalog.map((grp) => {
+				) : viewMode === "GROUP" ? /* @__PURE__ */ React.createElement("div", { className: "std-exec-group-list" },
+					sortedGroupedCatalog.map((grp) => {
 						const isOpen = Boolean(expandedGroups[grp.key]);
 						const grpPct = grp.totalCells > 0 ? Math.round((grp.fullCells / grp.totalCells) * 100) : 0;
-						const secTagCls = grp.sec === "A"
-							? "bg-sky-500/15 text-sky-400 border border-sky-500/30"
-							: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
-						const pctBadgeCls = grpPct >= 70
-							? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-							: grpPct >= 40
-								? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-								: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
+						const partPct = grp.totalCells > 0 ? (grp.partCells / grp.totalCells) * 100 : 0;
+						const fullWidthPct = grp.totalCells > 0 ? (grp.fullCells / grp.totalCells) * 100 : 0;
+						const zeroWidthPct = Math.max(0, 100 - fullWidthPct - partPct);
+						const grpCampusCount = grp.campusSet.size || matrixSatdikIds.length;
+						const parsedTitle = parseExecutiveGroupTitle(grp.grpName);
 
-						return /* @__PURE__ */ React.createElement("div", { key: grp.key, className: "bg-slate-800/60" },
-							/* Header Accordion Grup */
+						const statusTier = grpPct >= 70 ? "good" : grpPct >= 40 ? "warn" : "crit";
+						const statusLabel = grpPct >= 70 ? "Memadai" : grpPct >= 40 ? "Perlu Penguatan" : "Defisit Prioritas";
+
+						return /* @__PURE__ */ React.createElement("div", {
+							key: grp.key,
+							className: `std-exec-group-card status-${statusTier} ${isOpen ? "is-open" : ""}`.trim()
+						},
+							/* Header Kartu Grup Fasilitas (Ramah Pimpinan) */
 							/* @__PURE__ */ React.createElement("button", {
 								type: "button",
 								onClick: () => toggleGroupExpand(grp.key),
-								className: "w-full px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left hover:bg-slate-700/40 transition-colors"
+								className: "std-exec-group-btn"
 							},
-								/* @__PURE__ */ React.createElement("div", { className: "space-y-1" },
-									/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2" },
-										/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-bold text-xs w-4 inline-block" }, isOpen ? "▼" : "▶"),
-										/* @__PURE__ */ React.createElement("span", { className: `px-2 py-0.5 rounded text-[10px] font-bold ${secTagCls}` },
-											grp.sec === "A" ? "PRASARANA" : "SARANA"
+								/* Kiri: Ikon Panah Vektor + Badge Kode/Kategori + Judul Rapi */
+								/* @__PURE__ */ React.createElement("div", { className: "std-exec-group-left" },
+									/* @__PURE__ */ React.createElement("span", {
+										className: `std-exec-chevron ${isOpen ? "is-open" : ""}`.trim(),
+										"aria-hidden": "true"
+									}, /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-4 h-4" })),
+									/* @__PURE__ */ React.createElement("div", { className: "std-exec-title-col" },
+										/* @__PURE__ */ React.createElement("div", { className: "std-exec-meta-row" },
+											/* @__PURE__ */ React.createElement("span", { className: "std-exec-code-badge" }, grp.grpCode),
+											/* @__PURE__ */ React.createElement("span", {
+												className: `std-exec-sec-badge ${grp.sec === "A" ? "std-exec-sec-prasarana" : "std-exec-sec-sarana"}`
+											}, grp.sec === "A" ? "Prasarana • Ruang/Lab" : "Sarana • Alat Praktik"),
+											catalogBidang === "ALL" && /* @__PURE__ */ React.createElement("span", {
+												className: "px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-900 text-cyan-300 border border-slate-700"
+											}, grp.bidangNama),
+											/* @__PURE__ */ React.createElement("span", { className: "std-exec-count-tag" },
+												`• ${fmtInt(grp.items.length)} jenis item standar`
+											)
 										),
-										catalogBidang === "ALL" && /* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-900 text-cyan-300 border border-slate-700" }, grp.bidangNama),
-										/* @__PURE__ */ React.createElement("span", { className: "font-mono text-xs font-bold text-cyan-400" }, grp.grpCode),
-										/* @__PURE__ */ React.createElement("span", { className: "font-bold text-white text-xs sm:text-sm" }, grp.grpName)
-									),
-									grp.groupNote && /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-amber-300 pl-6" },
-										"Catatan Audit: ", grp.groupNote
+										/* @__PURE__ */ React.createElement("div", { className: "std-exec-group-title" },
+											parsedTitle.title
+										),
+										parsedTitle.subtitle && /* @__PURE__ */ React.createElement("div", { className: "std-exec-group-subtitle" },
+											parsedTitle.subtitle
+										),
+										grp.groupNote && /* @__PURE__ */ React.createElement("div", { className: "std-exec-group-note" },
+											/* @__PURE__ */ React.createElement(AlertTriangle, { className: "w-3 h-3 flex-shrink-0" }),
+											/* @__PURE__ */ React.createElement("span", null, `Catatan Audit: ${grp.groupNote}`)
+										)
 									)
 								),
-								/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2 pl-6 sm:pl-0 flex-shrink-0" },
-									/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, grp.items.length, " item standar"),
-									grp.zeroCells > 0 && /* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-400" }, grp.zeroCells, " kosong"),
-									/* @__PURE__ */ React.createElement("span", { className: `px-2 py-0.5 rounded text-[10px] font-bold font-mono ${pctBadgeCls}` }, grpPct, "% terpenuhi")
+
+								/* Kanan: Scorecard Visual Pimpinan (Status + % + Progress Bar + Rincian Jelas) */
+								/* @__PURE__ */ React.createElement("div", { className: "std-exec-scorecard" },
+									/* @__PURE__ */ React.createElement("div", { className: "std-exec-score-top" },
+										/* @__PURE__ */ React.createElement("span", {
+											className: `std-exec-status-badge std-exec-status-${statusTier}`
+										}, statusLabel),
+										/* @__PURE__ */ React.createElement("span", { className: "std-exec-pct-value" },
+											`${grpPct}%`,
+											/* @__PURE__ */ React.createElement("small", null, "Terpenuhi")
+										)
+									),
+									/* @__PURE__ */ React.createElement("div", {
+										className: "std-exec-meter-track",
+										title: `Sesuai standar: ${grp.fullCells} titik • Jumlah kurang: ${grp.partCells} titik • Belum tersedia: ${grp.zeroCells} titik (dari total ${grp.totalCells} titik evaluasi)`
+									},
+										fullWidthPct > 0 && /* @__PURE__ */ React.createElement("div", {
+											className: "std-exec-meter-seg-good",
+											style: { width: `${fullWidthPct}%` }
+										}),
+										partPct > 0 && /* @__PURE__ */ React.createElement("div", {
+											className: "std-exec-meter-seg-warn",
+											style: { width: `${partPct}%` }
+										}),
+										zeroWidthPct > 0 && /* @__PURE__ */ React.createElement("div", {
+											className: "std-exec-meter-seg-crit",
+											style: { width: `${zeroWidthPct}%` }
+										})
+									),
+									/* @__PURE__ */ React.createElement("div", { className: "std-exec-breakdown" },
+										/* @__PURE__ */ React.createElement("div", { className: "std-exec-bd-items" },
+											/* @__PURE__ */ React.createElement("span", { className: "std-exec-bd-good" }, `${fmtInt(grp.fullCells)} sesuai`),
+											grp.partCells > 0 && /* @__PURE__ */ React.createElement("span", { className: "std-exec-bd-warn" }, `• ${fmtInt(grp.partCells)} kurang`),
+											grp.zeroCells > 0 && /* @__PURE__ */ React.createElement("span", { className: "std-exec-bd-crit" }, `• ${fmtInt(grp.zeroCells)} belum ada`)
+										),
+										/* @__PURE__ */ React.createElement("span", { className: "std-exec-bd-scope" },
+											grpCampusCount > 1
+												? `(${grp.items.length} item × ${grpCampusCount} kampus)`
+												: `(dari ${grp.items.length} item)`
+										)
+									)
 								)
 							),
-							/* Tabel Item di Dalam Grup */
+							/* Tabel Matriks Rincian di Dalam Grup */
 							isOpen && /* @__PURE__ */ React.createElement("div", { className: "border-t border-slate-700/70 bg-slate-900/40" },
 								renderMatrixTable(grp.items, false)
 							)

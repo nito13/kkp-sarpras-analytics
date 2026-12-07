@@ -2004,3 +2004,521 @@ html.light .sarpras-action-locked {
 html.light .sarpras-action-locked svg {
   color: #64748b !important;
 }
+
+/* ==============================================================
+   EXECUTIVE READABILITY REDESIGN — KATALOG STANDAR SARPRAS PRODI
+   Dirancang agar mudah dipindai & dipahami oleh Pimpinan dalam hitungan detik
+   (Mendukung penuh Mode Gelap & Mode Terang)
+   ============================================================== */
+
+/* 1. Strip Ringkasan Eksekutif & Filter Cepat Status */
+.std-exec-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background-color: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(51, 65, 85, 0.8);
+}
+
+.std-exec-summary-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.std-exec-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.std-exec-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.325rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.std-exec-stat-pill:hover {
+  transform: translateY(-1px);
+}
+
+.std-exec-stat-pill.is-dimmed {
+  opacity: 0.48;
+}
+
+.std-exec-stat-pill.is-selected {
+  box-shadow: 0 0 0 2px #06b6d4;
+}
+
+.std-exec-stat-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.std-exec-stat-good {
+  background-color: rgba(16, 185, 129, 0.15);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+.std-exec-stat-good .std-exec-stat-dot { background-color: #10b981; }
+
+.std-exec-stat-warn {
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.38);
+  color: #fcd34d;
+}
+.std-exec-stat-warn .std-exec-stat-dot { background-color: #f59e0b; }
+
+.std-exec-stat-crit {
+  background-color: rgba(244, 63, 94, 0.15);
+  border-color: rgba(251, 113, 133, 0.38);
+  color: #fda4af;
+}
+.std-exec-stat-crit .std-exec-stat-dot { background-color: #f43f5e; }
+
+/* 2. Daftar Kartu Grup Fasilitas / Laboratorium */
+.std-exec-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem 1rem 1rem;
+  background-color: rgba(15, 23, 42, 0.35);
+}
+
+.std-exec-group-card {
+  border-radius: 0.875rem;
+  background-color: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  border-left-width: 4px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.std-exec-group-card.status-good { border-left-color: #10b981 !important; }
+.std-exec-group-card.status-warn { border-left-color: #f59e0b !important; }
+.std-exec-group-card.status-crit { border-left-color: #f43f5e !important; }
+
+.std-exec-group-card.is-open {
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.35);
+}
+
+.std-exec-group-btn {
+  width: 100%;
+  padding: 0.875rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+@media (min-width: 768px) {
+  .std-exec-group-btn {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+}
+
+.std-exec-group-btn:hover {
+  background-color: rgba(51, 65, 85, 0.32);
+}
+
+.std-exec-group-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.std-exec-chevron {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 0.1rem;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  color: #38bdf8;
+  transition: transform 0.18s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.std-exec-chevron.is-open {
+  background-color: #0891b2;
+  border-color: #22d3ee;
+  color: #ffffff;
+}
+
+.std-exec-chevron svg {
+  transition: transform 0.18s ease;
+}
+
+.std-exec-chevron.is-open svg {
+  transform: rotate(90deg);
+}
+
+.std-exec-title-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.std-exec-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.std-exec-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background-color: #0f172a;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+}
+
+.std-exec-sec-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.std-exec-sec-prasarana {
+  background-color: rgba(14, 165, 233, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+}
+
+.std-exec-sec-sarana {
+  background-color: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+.std-exec-count-tag {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.std-exec-group-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+.std-exec-group-subtitle {
+  font-size: 0.72rem;
+  font-style: italic;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.std-exec-group-note {
+  margin-top: 0.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background-color: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+  align-self: flex-start;
+}
+
+/* 3. Scorecard Kanan pada Setiap Grup (Progress Bar + Angka Terurai Jelas) */
+.std-exec-scorecard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  padding-left: 2.5rem;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .std-exec-scorecard {
+    width: 19.5rem;
+    padding-left: 0;
+  }
+}
+
+.std-exec-score-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.std-exec-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.std-exec-status-good {
+  background-color: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+.std-exec-status-warn {
+  background-color: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+}
+.std-exec-status-crit {
+  background-color: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  color: #fda4af;
+}
+
+.std-exec-pct-value {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+
+.std-exec-pct-value small {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #94a3b8;
+  margin-left: 0.25rem;
+}
+
+.std-exec-meter-track {
+  width: 100%;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background-color: #0f172a;
+  overflow: hidden;
+  display: flex;
+}
+
+.std-exec-meter-seg-good { background-color: #10b981; height: 100%; }
+.std-exec-meter-seg-warn { background-color: #f59e0b; height: 100%; }
+.std-exec-meter-seg-crit { background-color: #f43f5e; height: 100%; opacity: 0.78; }
+
+.std-exec-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.675rem;
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+}
+
+.std-exec-bd-items {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.std-exec-bd-good { color: #34d399; font-weight: 700; }
+.std-exec-bd-warn { color: #fbbf24; font-weight: 700; }
+.std-exec-bd-crit { color: #fb7185; font-weight: 700; }
+.std-exec-bd-scope { color: #64748b; font-size: 0.65rem; }
+
+/* 4. Panduan Baca Cepat pada Tabel Matriks yang Dibuka */
+.std-exec-matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  background-color: rgba(15, 23, 42, 0.85);
+  border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+  font-size: 0.6875rem;
+  color: #94a3b8;
+}
+
+.std-exec-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.std-exec-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+/* 5. Light Mode Overrides (Tegas, Bersih, Kontras Tinggi untuk Pimpinan) */
+html.light .std-exec-summary {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html.light .std-exec-summary-scope {
+  color: #334155 !important;
+}
+html.light .std-exec-stat-good {
+  background-color: #dcfce7 !important;
+  border-color: #4ade80 !important;
+  color: #166534 !important;
+}
+html.light .std-exec-stat-warn {
+  background-color: #fef9c3 !important;
+  border-color: #facc15 !important;
+  color: #854d0e !important;
+}
+html.light .std-exec-stat-crit {
+  background-color: #fee2e2 !important;
+  border-color: #f87171 !important;
+  color: #991b1b !important;
+}
+
+html.light .std-exec-group-list {
+  background-color: #f1f5f9 !important;
+}
+html.light .std-exec-group-card {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+}
+html.light .std-exec-group-card.status-good { border-left-color: #059669 !important; }
+html.light .std-exec-group-card.status-warn { border-left-color: #d97706 !important; }
+html.light .std-exec-group-card.status-crit { border-left-color: #e11d48 !important; }
+html.light .std-exec-group-card.is-open {
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.1) !important;
+}
+html.light .std-exec-group-btn:hover {
+  background-color: #f8fafc !important;
+}
+
+html.light .std-exec-chevron {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0284c7 !important;
+}
+html.light .std-exec-chevron svg {
+  color: #0284c7 !important;
+}
+html.light .std-exec-chevron.is-open {
+  background-color: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+html.light .std-exec-chevron.is-open svg {
+  color: #ffffff !important;
+}
+
+html.light .std-exec-code-badge {
+  background-color: #f0f9ff !important;
+  border-color: #7dd3fc !important;
+  color: #0369a1 !important;
+}
+html.light .std-exec-sec-prasarana {
+  background-color: #e0f2fe !important;
+  border-color: #38bdf8 !important;
+  color: #0369a1 !important;
+}
+html.light .std-exec-sec-sarana {
+  background-color: #dcfce7 !important;
+  border-color: #4ade80 !important;
+  color: #15803d !important;
+}
+html.light .std-exec-count-tag {
+  color: #475569 !important;
+}
+html.light .std-exec-group-title {
+  color: #0f172a !important;
+}
+html.light .std-exec-group-subtitle {
+  color: #64748b !important;
+}
+html.light .std-exec-group-note {
+  background-color: #fffbeb !important;
+  border-color: #fbbf24 !important;
+  color: #92400e !important;
+}
+
+html.light .std-exec-status-good {
+  background-color: #dcfce7 !important;
+  border-color: #4ade80 !important;
+  color: #15803d !important;
+}
+html.light .std-exec-status-warn {
+  background-color: #fef9c3 !important;
+  border-color: #facc15 !important;
+  color: #854d0e !important;
+}
+html.light .std-exec-status-crit {
+  background-color: #fee2e2 !important;
+  border-color: #f87171 !important;
+  color: #991b1b !important;
+}
+html.light .std-exec-pct-value {
+  color: #0f172a !important;
+}
+html.light .std-exec-pct-value small {
+  color: #64748b !important;
+}
+html.light .std-exec-meter-track {
+  background-color: #e2e8f0 !important;
+}
+html.light .std-exec-bd-good { color: #15803d !important; }
+html.light .std-exec-bd-warn { color: #b45309 !important; }
+html.light .std-exec-bd-crit { color: #be123c !important; }
+html.light .std-exec-bd-scope { color: #64748b !important; }
+
+html.light .std-exec-matrix-legend {
+  background-color: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
