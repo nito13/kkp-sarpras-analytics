@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
     <link rel="icon" type="image/png" href="{{ asset('assets/logo-kkp.png') }}" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f1f5f9" />
     <!-- Anti-flash: terapkan tema tersimpan SEBELUM halaman dilukis (mencegah kedip gelap saat mode terang) -->
@@ -32,7 +32,7 @@
     <!-- Stylesheets: Tailwind CSS + Leaflet GIS + Custom Style -->
     <link rel="stylesheet" href="{{ asset('assets/css/tailwind.min.css') }}?v=20261109_12" />
     <link rel="stylesheet" href="{{ asset('assets/css/leaflet.css') }}?v=20261109_12" />
-    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v=20261207_01" />
+    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v=20261208_01" />
   </head>
   <body class="bg-slate-900 text-slate-100 antialiased selection:bg-cyan-500 selection:text-white">
     <div id="root"></div>
@@ -42,7 +42,7 @@
     <script src="{{ asset('assets/vendor/leaflet.js') }}"></script>
     <script src="{{ asset('assets/vendor/xlsx.bundle.js') }}"></script>
     <script src="{{ asset('assets/vendor/core-bundle.min.js') }}?v=20261127_02"></script>
-    <script src="{{ asset('assets/app.js') }}?v=20261207_01"></script>
+    <script src="{{ asset('assets/app.js') }}?v=20261208_01"></script>
     <!-- Vercel Web Analytics (@vercel/analytics v2.0.1) — aktif otomatis pada domain produksi Vercel -->
     <script>
       (function () {

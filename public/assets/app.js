@@ -581,14 +581,14 @@ window.__TableRowActions = TableRowActions;
 		}, /* @__PURE__ */ React.createElement(YouTubeHamburgerIcon, { className: "w-5 h-5" })), /* @__PURE__ */ React.createElement("div", {
 			className: "flex items-center space-x-2 sm:space-x-3 cursor-pointer min-w-0",
 			onClick: () => setActiveTab("dashboard")
-		}, /* @__PURE__ */ React.createElement("div", { className: `header-logo-container w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg hover:scale-105 transition-transform flex-shrink-0 border ${isDark ? "border-cyan-400/50 shadow-cyan-500/20" : "border-black shadow-slate-400/20"}` }, /* @__PURE__ */ React.createElement("img", {
+		}, /* @__PURE__ */ React.createElement("div", { className: `header-logo-container w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg hover:scale-105 transition-transform flex-shrink-0 border ${isDark ? "border-cyan-400/50 shadow-cyan-500/20" : "border-slate-300 shadow-slate-400/20"}` }, /* @__PURE__ */ React.createElement("img", {
 			src: logoKkp,
 			alt: "Logo Resmi Kementerian Kelautan dan Perikanan",
 			className: "w-full h-full object-contain"
-		})), /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("h1", { className: "text-sm sm:text-lg font-bold text-white tracking-tight leading-tight truncate" }, "Sarana dan Prasarana ", /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-extrabold" }, "Satuan Pendidikan KP")), /* @__PURE__ */ React.createElement("span", { className: "hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700" }, /* @__PURE__ */ React.createElement(activeItemObj.icon, { className: "w-3.5 h-3.5 text-cyan-400" }), /* @__PURE__ */ React.createElement("span", null, activeItemObj.label))), /* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-400 hidden sm:block truncate" }, "Dashboard Analitik Sarana & Prasarana Vokasi Kelautan & Perikanan")))), /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-1.5 sm:space-x-2" }, isCentralAdmin && onOpenMaintenanceModal && /* @__PURE__ */ React.createElement("button", {
+		})), /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("h1", { className: "text-sm sm:text-lg font-bold text-white tracking-tight leading-tight truncate" }, "Sarana dan Prasarana ", /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-extrabold" }, "Satuan Pendidikan KP")), /* @__PURE__ */ React.createElement("span", { className: "hidden xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700 flex-shrink-0" }, /* @__PURE__ */ React.createElement(activeItemObj.icon, { className: "w-3.5 h-3.5 text-cyan-400" }), /* @__PURE__ */ React.createElement("span", null, activeItemObj.label))), /* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-400 hidden sm:block truncate" }, "Dashboard Analitik Sarana & Prasarana Vokasi Kelautan & Perikanan")))), /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0" }, isCentralAdmin && onOpenMaintenanceModal && /* @__PURE__ */ React.createElement("button", {
 			type: "button",
 			onClick: onOpenMaintenanceModal,
-			className: `hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
+			className: `hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
 				maintenanceState?.enabled
 					? "maint-nav-btn-active shadow-md"
 					: "bg-slate-800/90 hover:bg-slate-700 text-slate-200 border-slate-700"
@@ -596,28 +596,28 @@ window.__TableRowActions = TableRowActions;
 			title: maintenanceState?.enabled
 				? "Mode Maintenance SEDANG AKTIF — Klik untuk mematikan atau mengatur pesan"
 				: "Saklar Mode Pemeliharaan Sistem (Maintenance ON/OFF)"
-		}, /* @__PURE__ */ React.createElement(Wrench, { className: `w-3.5 h-3.5 ${maintenanceState?.enabled ? "text-white" : "text-amber-400"}` }), /* @__PURE__ */ React.createElement("span", null, maintenanceState?.enabled ? "Maintenance: ON" : "Maintenance")), isAdmin && /* @__PURE__ */ React.createElement("button", {
+		}, /* @__PURE__ */ React.createElement(Wrench, { className: `w-3.5 h-3.5 ${maintenanceState?.enabled ? "text-white" : "text-amber-400"}` }), /* @__PURE__ */ React.createElement("span", { className: "hidden xl:inline" }, maintenanceState?.enabled ? "Maintenance: ON" : "Maintenance")), isAdmin && /* @__PURE__ */ React.createElement("button", {
 			type: "button",
 			onClick: () => setActiveTab("admin_logs"),
-			className: `hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
+			className: `hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
 				activeTab === "admin_logs"
 					? "bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 border-amber-300 shadow-md shadow-amber-500/30"
 					: "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/40"
 			}`,
 			title: "Menu Khusus Administrator: Log Input Database & Log Penghapusan Data"
-		}, /* @__PURE__ */ React.createElement(ShieldCheck, { className: "w-4 h-4" }), /* @__PURE__ */ React.createElement("span", null, "Log Database"), auditLogCount > 0 && /* @__PURE__ */ React.createElement("span", {
+		}, /* @__PURE__ */ React.createElement(ShieldCheck, { className: "w-4 h-4" }), /* @__PURE__ */ React.createElement("span", { className: "hidden lg:inline" }, "Log Database"), auditLogCount > 0 && /* @__PURE__ */ React.createElement("span", {
 			className: `px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold ${
 				activeTab === "admin_logs" ? "bg-slate-950/30 text-slate-950" : "bg-amber-500 text-slate-950"
 			}`
 		}, auditLogCount)), currentUser?.permissions?.includes("edit_all") || currentUser?.permissions?.includes("edit_own") || isAdmin ? /* @__PURE__ */ React.createElement("button", {
 			onClick: () => onOpenAddModal && onOpenAddModal(activeTab),
-			className: "hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs shadow-md shadow-cyan-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]",
+			className: "hidden md:inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs shadow-md shadow-cyan-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]",
 			title: "Input data aset BMN, gedung asrama, data tanah & lahan, fasilitas pembelajaran, atau standar prodi baru"
-		}, /* @__PURE__ */ React.createElement(PlusCircle, { className: "w-4 h-4" }), /* @__PURE__ */ React.createElement("span", null, "Tambah Sarpras")) : null, /* @__PURE__ */ React.createElement("button", {
+		}, /* @__PURE__ */ React.createElement(PlusCircle, { className: "w-4 h-4" }), /* @__PURE__ */ React.createElement("span", null, "Tambah")) : null, /* @__PURE__ */ React.createElement("button", {
 			onClick: onExportExcel || onExportCSV,
-			className: "hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/60 text-xs font-semibold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]",
+			className: "hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/60 text-xs font-semibold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]",
 			title: "Ekspor laporan komprehensif seluruh data (BMN, Asrama, Tambak, Belajar, Tanah & Lahan, Kapal Latih, & Standar) ke Microsoft Excel (.xlsx)"
-		}, /* @__PURE__ */ React.createElement(Download, { className: "w-4 h-4 text-emerald-400" }), /* @__PURE__ */ React.createElement("span", null, "Ekspor Excel (Lengkap)")), /* @__PURE__ */ React.createElement("button", {
+		}, /* @__PURE__ */ React.createElement(Download, { className: "w-4 h-4 text-emerald-400" }), /* @__PURE__ */ React.createElement("span", null, "Ekspor Excel")), /* @__PURE__ */ React.createElement("button", {
 			onClick: toggleTheme,
 			className: "p-1.5 sm:p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shadow-sm flex-shrink-0",
 			title: isDark ? "Beralih ke Mode Terang (Light Mode)" : "Beralih ke Mode Gelap (Dark Mode)",
@@ -845,22 +845,25 @@ window.__TableRowActions = TableRowActions;
 					style: { width: "256px", maxWidth: "82vw" }
 				},
 					/* Drawer Header */
-					/* @__PURE__ */ React.createElement("div", { className: "h-14 px-3 flex items-center justify-between border-b border-slate-800" },
-						/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2.5" },
-							/* @__PURE__ */ React.createElement("button", {
-								type: "button",
-								onClick: onCloseMobile,
-								className: "w-9 h-9 rounded-full hover:bg-slate-800 text-slate-200 flex items-center justify-center"
-							}, /* @__PURE__ */ React.createElement(YouTubeHamburgerIcon, { className: "w-5 h-5" })),
-							/* @__PURE__ */ React.createElement("div", { className: `w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center border ${isDark ? "border-cyan-400/50" : "border-black"}` },
+					/* @__PURE__ */ React.createElement("div", { className: "h-14 px-3.5 flex items-center justify-between gap-2 border-b border-slate-800 flex-shrink-0" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2.5 min-w-0" },
+							/* @__PURE__ */ React.createElement("div", { className: `w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center flex-shrink-0 border ${isDark ? "border-cyan-400/50" : "border-slate-300"}` },
 								/* @__PURE__ */ React.createElement("img", { src: logoKkp, alt: "Logo KKP", className: "w-full h-full object-contain" })
 							),
-							/* @__PURE__ */ React.createElement("span", { className: "text-sm font-bold text-white" }, "Sarana dan Prasarana ", /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400" }, "Satuan Pendidikan KP"))
+							/* @__PURE__ */ React.createElement("div", { className: "min-w-0" },
+								/* @__PURE__ */ React.createElement("div", { className: "text-xs font-extrabold text-white truncate leading-tight" },
+									"SIM-SARPRAS ",
+									/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400" }, "KKP")
+								),
+								/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 truncate leading-tight" }, "18 Satuan Pendidikan KP")
+							)
 						),
 						/* @__PURE__ */ React.createElement("button", {
 							type: "button",
 							onClick: onCloseMobile,
-							className: "p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+							className: "w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center flex-shrink-0",
+							title: "Tutup Menu Navigasi",
+							"aria-label": "Tutup Menu Navigasi"
 						}, /* @__PURE__ */ React.createElement(X, { className: "w-4 h-4" }))
 					),
 					/* Drawer Menu List */
@@ -936,8 +939,10 @@ const YouTubeSidebar = window.__YouTubeSidebar;
 // ============================================================================
 (() => {
 	// src/components/MobileBottomNav.jsx
-	const { BarChart3, MapPin, Layers, Bed, Fish, GraduationCap, AlertTriangle, PlusCircle, School, Map: MapIcon, Ship, ShieldCheck } = window.__VENDOR__.Lucide;
+	const { useRef, useEffect } = React;
+	const { BarChart3, MapPin, Bed, Fish, GraduationCap, AlertTriangle, PlusCircle, School, Map: MapIcon, Building2, Ship, ShieldCheck } = window.__VENDOR__.Lucide;
 	window.__MobileBottomNav = function MobileBottomNav({ activeTab, setActiveTab, criticalCount, auditLogCount = 0, currentUser, onOpenAddModal, canAddAsset }) {
+		const scrollRailRef = useRef(null);
 		const isAdmin = Boolean(
 			currentUser && (
 				currentUser.role === "administrator" ||
@@ -949,46 +954,15 @@ const YouTubeSidebar = window.__YouTubeSidebar;
 			)
 		);
 		const tabs = [
-			{
-				id: "dashboard",
-				label: "Ringkasan",
-				icon: BarChart3
-			},
-			{
-				id: "map",
-				label: "Peta",
-				icon: MapPin
-			},
-			{
-				id: "asrama",
-				label: "Asrama",
-				icon: Bed
-			},
-			{
-				id: "tambak",
-				label: "Tambak",
-				icon: Fish
-			},
-			{
-				id: "pembelajaran",
-				label: "Belajar",
-				icon: School
-			},
-			{
-				id: "tanah",
-				label: "Tanah",
-				icon: MapIcon
-			},
-			{
-				id: "kapal",
-				label: "Kapal",
-				icon: Ship
-			},
-			{
-				id: "standar",
-				label: "Standar",
-				icon: GraduationCap
-			},
+			{ id: "dashboard", label: "Beranda", icon: BarChart3 },
+			{ id: "map", label: "Peta GIS", icon: MapPin },
+			{ id: "tanah", label: "Tanah", icon: MapIcon },
+			{ id: "gedung", label: "Gedung", icon: Building2 },
+			{ id: "asrama", label: "Asrama", icon: Bed },
+			{ id: "pembelajaran", label: "Belajar", icon: School },
+			{ id: "tambak", label: "Tambak", icon: Fish },
+			{ id: "kapal", label: "Kapal", icon: Ship },
+			{ id: "standar", label: "Standar", icon: GraduationCap },
 			{
 				id: "maintenance",
 				label: "Perbaikan",
@@ -1002,19 +976,62 @@ const YouTubeSidebar = window.__YouTubeSidebar;
 				badge: auditLogCount > 0 ? auditLogCount : null
 			}] : [])
 		];
-		return /* @__PURE__ */ React.createElement("nav", { className: "fixed bottom-0 left-0 right-0 z-40 md:hidden bg-slate-900/95 dark:bg-slate-900/95 border-t border-slate-800 dark:border-slate-800 backdrop-blur-lg px-2 py-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.2)] select-none" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-around max-w-lg mx-auto" }, tabs.map((tab) => {
-			const Icon = tab.icon;
-			const isActive = activeTab === tab.id;
-			return /* @__PURE__ */ React.createElement("button", {
-				key: tab.id,
-				onClick: () => setActiveTab(tab.id),
-				className: `relative flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-xl transition-all ${isActive ? "text-cyan-400 font-bold" : "text-slate-400 hover:text-slate-200 font-medium"}`
-			}, /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement(Icon, { className: `w-5 h-5 transition-transform ${isActive ? "scale-110 text-cyan-400" : "text-slate-400"}` }), tab.badge && /* @__PURE__ */ React.createElement("span", { className: "absolute -top-1 -right-2 px-1 text-[9px] font-bold bg-rose-500 text-white rounded-full min-w-[14px] h-[14px] flex items-center justify-center" }, tab.badge)), /* @__PURE__ */ React.createElement("span", { className: `text-[10px] mt-0.5 tracking-tight ${isActive ? "font-bold text-cyan-400" : "text-slate-400"}` }, tab.label), isActive && /* @__PURE__ */ React.createElement("span", { className: "w-4 h-0.5 bg-cyan-400 rounded-full mt-0.5" }));
-		}), canAddAsset && /* @__PURE__ */ React.createElement("button", {
-			onClick: () => onOpenAddModal && onOpenAddModal(activeTab),
-			className: "flex flex-col items-center justify-center py-1 px-1 text-cyan-400 hover:text-cyan-300",
-			title: "Tambah Data Sarpras Baru"
-		}, /* @__PURE__ */ React.createElement(PlusCircle, { className: "w-5 h-5 text-cyan-400" }), /* @__PURE__ */ React.createElement("span", { className: "text-[10px] mt-0.5 tracking-tight font-medium text-cyan-400" }, "+Tambah"))));
+
+		useEffect(() => {
+			if (!scrollRailRef.current) return;
+			const activeEl = scrollRailRef.current.querySelector('[data-active="true"]');
+			if (activeEl && typeof activeEl.scrollIntoView === "function") {
+				try {
+					activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+				} catch {}
+			}
+		}, [activeTab]);
+
+		return /* @__PURE__ */ React.createElement("nav", {
+			className: "mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 md:hidden bg-slate-900/95 border-t border-slate-800 backdrop-blur-lg select-none",
+			"aria-label": "Navigasi Bawah Perangkat Seluler"
+		},
+			/* @__PURE__ */ React.createElement("div", { className: "mobile-bottom-inner" },
+				/* @__PURE__ */ React.createElement("div", {
+					ref: scrollRailRef,
+					className: "mobile-bottom-scroll"
+				},
+					tabs.map((tab) => {
+						const Icon = tab.icon;
+						const isActive = activeTab === tab.id;
+						return /* @__PURE__ */ React.createElement("button", {
+							key: tab.id,
+							type: "button",
+							"data-active": isActive ? "true" : "false",
+							onClick: () => setActiveTab(tab.id),
+							className: `mobile-bottom-tab ${isActive ? "is-active text-cyan-400 font-bold" : "text-slate-400 font-medium"}`
+						},
+							/* @__PURE__ */ React.createElement("div", { className: "relative" },
+								/* @__PURE__ */ React.createElement(Icon, { className: `w-5 h-5 transition-transform ${isActive ? "scale-110 text-cyan-400" : "text-slate-400"}` }),
+								tab.badge && /* @__PURE__ */ React.createElement("span", {
+									className: "absolute -top-1 -right-2.5 px-1 text-[9px] font-bold bg-rose-500 text-white rounded-full min-w-[14px] h-[14px] flex items-center justify-center"
+								}, tab.badge)
+							),
+							/* @__PURE__ */ React.createElement("span", {
+								className: `text-[10px] mt-0.5 tracking-tight whitespace-nowrap ${isActive ? "font-bold text-cyan-400" : "text-slate-400"}`
+							}, tab.label),
+							isActive && /* @__PURE__ */ React.createElement("span", { className: "w-4 h-0.5 bg-cyan-400 rounded-full mt-0.5" })
+						);
+					})
+				),
+				canAddAsset && /* @__PURE__ */ React.createElement("div", { className: "mobile-bottom-add-wrap" },
+					/* @__PURE__ */ React.createElement("button", {
+						type: "button",
+						onClick: () => onOpenAddModal && onOpenAddModal(activeTab),
+						className: "mobile-bottom-add-btn",
+						title: "Tambah Data Sarpras Baru"
+					},
+						/* @__PURE__ */ React.createElement(PlusCircle, { className: "w-4 h-4" }),
+						/* @__PURE__ */ React.createElement("span", null, "Tambah")
+					)
+				)
+			)
+		);
 	};
 })();
 const MobileBottomNav = window.__MobileBottomNav;
@@ -1054,36 +1071,42 @@ const MobileBottomNav = window.__MobileBottomNav;
 			}
 		};
 
-		return /* @__PURE__ */ React.createElement("div", { className: "min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex flex-col justify-between p-4 sm:p-6 text-slate-100 relative overflow-hidden font-sans selection:bg-cyan-500 selection:text-white" },
+		return /* @__PURE__ */ React.createElement("div", { className: "login-portal-shell min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex flex-col justify-between px-4 py-4 sm:p-6 text-slate-100 relative overflow-hidden font-sans selection:bg-cyan-500 selection:text-white" },
 			/* @__PURE__ */ React.createElement("div", {
-				className: "absolute inset-0 opacity-10 pointer-events-none",
+				className: "login-portal-grid absolute inset-0 opacity-10 pointer-events-none",
 				style: {
 					backgroundImage: "radial-gradient(circle, #0284c7 1px, transparent 1px)",
 					backgroundSize: "28px 28px"
 				}
 			}),
-			/* @__PURE__ */ React.createElement("div", { className: "absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-cyan-600/10 blur-[120px] pointer-events-none" }),
-			/* @__PURE__ */ React.createElement("div", { className: "absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-blue-600/10 blur-[120px] pointer-events-none" }),
+			/* @__PURE__ */ React.createElement("div", { className: "login-portal-orb absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-cyan-600/10 blur-[120px] pointer-events-none" }),
+			/* @__PURE__ */ React.createElement("div", { className: "login-portal-orb absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-blue-600/10 blur-[120px] pointer-events-none" }),
 
 			/* TOP BAR THEME TOGGLE + MAINTENANCE NOTICE */
 			/* @__PURE__ */ React.createElement("div", { className: "max-w-4xl mx-auto w-full space-y-2 relative z-10" },
-				/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs py-1 text-slate-400" },
+				/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 text-xs py-1 text-slate-400" },
 					onBackToMaintenance
 						? /* @__PURE__ */ React.createElement("button", {
 							type: "button",
 							onClick: onBackToMaintenance,
-							className: "px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-semibold text-xs transition"
+							className: "px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-semibold text-xs transition"
 						}, "← Kembali ke Info Pemeliharaan")
 						: /* @__PURE__ */ React.createElement("div", null),
 					/* @__PURE__ */ React.createElement("button", {
 						type: "button",
 						onClick: toggleTheme,
-						className: "p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center justify-center",
+						className: "login-theme-toggle px-3 py-1.5 rounded-xl bg-slate-800/85 hover:bg-slate-700 text-slate-200 border border-slate-700/90 transition flex items-center gap-1.5 font-semibold text-xs shadow-sm",
 						title: isDark ? "Beralih ke Mode Terang (Light Mode)" : "Beralih ke Mode Gelap (Dark Mode)",
 						"aria-label": "Toggle Theme"
 					}, isDark
-						? /* @__PURE__ */ React.createElement(Sun, { className: "w-3.5 h-3.5 text-amber-400" })
-						: /* @__PURE__ */ React.createElement(Moon, { className: "w-3.5 h-3.5 text-sky-400" })
+						? /* @__PURE__ */ React.createElement(React.Fragment, null,
+							/* @__PURE__ */ React.createElement(Sun, { className: "w-3.5 h-3.5 text-amber-400" }),
+							/* @__PURE__ */ React.createElement("span", null, "Mode Terang")
+						)
+						: /* @__PURE__ */ React.createElement(React.Fragment, null,
+							/* @__PURE__ */ React.createElement(Moon, { className: "w-3.5 h-3.5 text-sky-600" }),
+							/* @__PURE__ */ React.createElement("span", null, "Mode Gelap")
+						)
 					)
 				),
 				maintenanceState?.enabled && window.__MaintenanceNoticeBanner && /* @__PURE__ */ React.createElement(window.__MaintenanceNoticeBanner, {
@@ -1093,10 +1116,10 @@ const MobileBottomNav = window.__MobileBottomNav;
 			),
 
 			/* LOGIN CARD */
-			/* @__PURE__ */ React.createElement("div", { className: "max-w-md mx-auto w-full my-auto py-6 relative z-10" },
-				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-cyan-950/40 relative" },
-					/* @__PURE__ */ React.createElement("div", { className: "text-center space-y-3 pb-6 border-b border-slate-800" },
-						/* @__PURE__ */ React.createElement("div", { className: `login-logo-container w-20 h-20 mx-auto rounded-2xl bg-white p-2 shadow-xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300 border-2 ${isDark ? "border-cyan-400/60 shadow-cyan-500/20" : "border-black shadow-slate-400/20"}` },
+			/* @__PURE__ */ React.createElement("div", { className: "max-w-md mx-auto w-full my-auto py-4 sm:py-6 relative z-10" },
+				/* @__PURE__ */ React.createElement("div", { className: "login-portal-card bg-slate-900/95 backdrop-blur-xl border border-slate-700/80 rounded-3xl p-5 sm:p-8 shadow-2xl shadow-cyan-950/40 relative overflow-hidden" },
+					/* @__PURE__ */ React.createElement("div", { className: "text-center space-y-3 pb-5 sm:pb-6 border-b border-slate-800" },
+						/* @__PURE__ */ React.createElement("div", { className: `login-logo-container w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl bg-white p-2 shadow-xl flex items-center justify-center transform hover:scale-105 transition-transform duration-300 border-2 ${isDark ? "border-cyan-400/60 shadow-cyan-500/20" : "border-slate-200 shadow-slate-300/40"}` },
 							/* @__PURE__ */ React.createElement("img", {
 								src: logoKkp,
 								alt: "Logo Kementerian Kelautan dan Perikanan",
@@ -1104,25 +1127,25 @@ const MobileBottomNav = window.__MobileBottomNav;
 							})
 						),
 						/* @__PURE__ */ React.createElement("div", null,
-							/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-bold text-cyan-400 uppercase tracking-widest block" }, "Kementerian Kelautan dan Perikanan Republik Indonesia"),
-							/* @__PURE__ */ React.createElement("h1", { className: "text-lg sm:text-2xl font-black text-white tracking-tight mt-1" }, "Sarana dan Prasarana ", /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400" }, "Satuan Pendidikan KP")),
-							/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mt-1 max-w-sm mx-auto" }, "Sistem Informasi & Analitik Sarana Prasarana Satuan Pendidikan Vokasi Kelautan dan Perikanan (BPPSDM KP)")
+							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] sm:text-[11px] font-bold text-cyan-400 uppercase tracking-widest block" }, "Kementerian Kelautan dan Perikanan Republik Indonesia"),
+							/* @__PURE__ */ React.createElement("h1", { className: "text-lg sm:text-2xl font-black text-white tracking-tight mt-1 leading-snug" }, "Sarana dan Prasarana ", /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400" }, "Satuan Pendidikan KP")),
+							/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mt-1.5 max-w-sm mx-auto leading-relaxed" }, "Sistem Informasi & Analitik Sarana Prasarana Satuan Pendidikan Vokasi Kelautan dan Perikanan (BPPSDM KP)")
 						)
 					),
 
-					errorMessage && /* @__PURE__ */ React.createElement("div", { className: "mt-5 p-3.5 bg-rose-950/80 border border-rose-500/50 rounded-xl text-xs text-rose-300 flex items-start gap-2.5 animate-shake" },
+					errorMessage && /* @__PURE__ */ React.createElement("div", { className: "login-error-banner mt-5 p-3.5 bg-rose-950/80 border border-rose-500/50 rounded-xl text-xs text-rose-300 flex items-start gap-2.5 animate-shake" },
 						/* @__PURE__ */ React.createElement(AlertCircle, { className: "w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" }),
 						/* @__PURE__ */ React.createElement("span", null, errorMessage)
 					),
 
 					/* @__PURE__ */ React.createElement("form", {
 						onSubmit: handleSubmit,
-						className: "mt-6 space-y-4"
+						className: "mt-5 sm:mt-6 space-y-4"
 					},
 						/* @__PURE__ */ React.createElement("div", null,
 							/* @__PURE__ */ React.createElement("label", { className: "text-xs font-semibold text-slate-300 block mb-1.5" }, "Email Kedinasan"),
 							/* @__PURE__ */ React.createElement("div", { className: "relative" },
-								/* @__PURE__ */ React.createElement(Mail, { className: "w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" }),
+								/* @__PURE__ */ React.createElement(Mail, { className: "w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" }),
 								/* @__PURE__ */ React.createElement("input", {
 									type: "text",
 									required: true,
@@ -1130,7 +1153,7 @@ const MobileBottomNav = window.__MobileBottomNav;
 									placeholder: "Masukkan email kedinasan",
 									value: identifier,
 									onChange: (e) => setIdentifier(e.target.value),
-									className: "w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+									className: "login-portal-input w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
 								})
 							)
 						),
@@ -1139,7 +1162,7 @@ const MobileBottomNav = window.__MobileBottomNav;
 								/* @__PURE__ */ React.createElement("label", { className: "text-xs font-semibold text-slate-300" }, "Kata Sandi (Password)")
 							),
 							/* @__PURE__ */ React.createElement("div", { className: "relative" },
-								/* @__PURE__ */ React.createElement(Lock, { className: "w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" }),
+								/* @__PURE__ */ React.createElement(Lock, { className: "w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" }),
 								/* @__PURE__ */ React.createElement("input", {
 									type: showPassword ? "text" : "password",
 									required: true,
@@ -1147,19 +1170,20 @@ const MobileBottomNav = window.__MobileBottomNav;
 									placeholder: "Masukkan kata sandi",
 									value: password,
 									onChange: (e) => setPassword(e.target.value),
-									className: "w-full pl-10 pr-10 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
+									className: "login-portal-input w-full pl-10 pr-11 py-2.5 bg-slate-950 border border-slate-700/80 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
 								}),
 								/* @__PURE__ */ React.createElement("button", {
 									type: "button",
 									onClick: () => setShowPassword(!showPassword),
-									className: "absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+									"aria-label": showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi",
+									className: "absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-colors"
 								}, showPassword
 									? /* @__PURE__ */ React.createElement(EyeOff, { className: "w-4 h-4" })
 									: /* @__PURE__ */ React.createElement(Eye, { className: "w-4 h-4" })
 								)
 							)
 						),
-						/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs pt-1" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs pt-1" },
 							/* @__PURE__ */ React.createElement("label", { className: "flex items-center space-x-2 cursor-pointer text-slate-400 hover:text-slate-300" },
 								/* @__PURE__ */ React.createElement("input", {
 									type: "checkbox",
@@ -1167,9 +1191,9 @@ const MobileBottomNav = window.__MobileBottomNav;
 									onChange: (e) => setRememberMe(e.target.checked),
 									className: "rounded bg-slate-950 border-slate-700 text-cyan-600 focus:ring-cyan-500 w-3.5 h-3.5"
 								}),
-								/* @__PURE__ */ React.createElement("span", null, "Ingat sesi login pada perangkat ini")
+								/* @__PURE__ */ React.createElement("span", null, "Ingat sesi login di perangkat ini")
 							),
-							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-emerald-400 font-medium flex items-center gap-1" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-emerald-400 font-semibold flex items-center gap-1" },
 								/* @__PURE__ */ React.createElement(Shield, { className: "w-3 h-3" }),
 								/* @__PURE__ */ React.createElement("span", null, "Terenkripsi")
 							)
@@ -1177,7 +1201,7 @@ const MobileBottomNav = window.__MobileBottomNav;
 						/* @__PURE__ */ React.createElement("button", {
 							type: "submit",
 							disabled: isLoading,
-							className: "w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 text-white font-bold text-xs tracking-wide shadow-lg shadow-cyan-900/40 transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+							className: "login-submit-btn w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 text-white font-bold text-xs tracking-wide shadow-lg shadow-cyan-900/40 transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
 						}, isLoading
 							? /* @__PURE__ */ React.createElement("div", { className: "w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" })
 							: /* @__PURE__ */ React.createElement(React.Fragment, null,
@@ -6716,7 +6740,7 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 							),
 
 							/* SUMMARY BADGES */
-							/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" },
+							/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2" },
 								/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-center" },
 									/* @__PURE__ */ React.createElement("div", { className: "text-lg font-black text-indigo-400" }, (importPreview.buildings || []).length),
 									/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 font-medium" }, "Gedung Asrama")
