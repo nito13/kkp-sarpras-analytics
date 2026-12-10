@@ -196,11 +196,49 @@ class SarprasApiTest extends TestCase
             $this->deleteJson('/api/tambak-kolam?id=' . $tbId)->assertStatus(200);
         }
 
-        // Standar Sarpras summary
+        // Standar Sarpras summary + CRUD B/RR/RB/JML (RB tetap dihitung memenuhi kuantitas)
         $this->getJson('/api/standar-sarpras?mode=summary')
             ->assertStatus(200)
             ->assertJson(['status' => 'success'])
             ->assertJsonStructure(['meta', 'bidang', 'rekap']);
+
+        $stdCreate = $this->postJson('/api/standar-sarpras', [
+            'bidangId' => 'konservasi_ekowisata',
+            'sec' => 'B',
+            'subSec' => 'B.2',
+            'grpCode' => 'B.2.1',
+            'grpName' => 'WORKSHOP SELAM',
+            'subGrp' => 'a. Ruang Penyimpanan Alat Selam — B. Peralatan',
+            'no' => '99',
+            'nama' => 'Alat Uji Konservasi B-RR-RB',
+            'stdVol' => 5,
+            'satuan' => 'Unit',
+            'realDetail' => [
+                'akkp-wakatobi' => ['b' => 2, 'rr' => 2, 'rb' => 1],
+            ],
+            'ket' => 'Uji otomatis JML = B + RR + RB',
+        ]);
+        $stdCreate->assertStatus(201);
+        $stdId = $stdCreate->json('data.id');
+        $this->assertSame(5, $stdCreate->json('data.real.akkp-wakatobi'));
+        $this->assertSame(2, $stdCreate->json('data.realDetail.akkp-wakatobi.b'));
+        $this->assertSame(2, $stdCreate->json('data.realDetail.akkp-wakatobi.rr'));
+        $this->assertSame(1, $stdCreate->json('data.realDetail.akkp-wakatobi.rb'));
+        $this->assertSame(5, $stdCreate->json('data.realDetail.akkp-wakatobi.jml'));
+
+        try {
+            $stdUpd = $this->putJson('/api/standar-sarpras', [
+                'id' => $stdId,
+                'realDetail' => [
+                    'akkp-wakatobi' => ['b' => 3, 'rr' => 1, 'rb' => 2],
+                ],
+            ]);
+            $stdUpd->assertStatus(200);
+            $this->assertSame(6, $stdUpd->json('data.real.akkp-wakatobi'));
+            $this->assertSame(6, $stdUpd->json('data.realDetail.akkp-wakatobi.jml'));
+        } finally {
+            $this->deleteJson('/api/standar-sarpras?id=' . $stdId)->assertStatus(200);
+        }
     }
 
     public function test_audit_logs_bulk_import_assets_and_doc_gateway(): void
@@ -208,8 +246,73 @@ class SarprasApiTest extends TestCase
         // Audit logs
         $this->getJson('/api/audit-logs')->assertStatus(200)->assertJsonStructure(['status', 'stats', 'data']);
 
-        // Bulk import GET status
-        $this->getJson('/api/bulk-import')->assertStatus(200)->assertJson(['ready' => true]);
+        // Bulk import GET status + POST Smart Upsert Anti-Doubel (2x import nama yang sama tidak menjadi doubel)
+        $this->getJson('/api/bulk-import')->assertStatus(200)->assertJson(['ready' => true, 'mode' => 'smart_upsert']);
+
+        $impPayload1 = [
+            'buildings' => [
+                ['satdikId' => 'poltek-aup', 'kampus' => 'Kampus Jakarta', 'nama' => 'Asrama Uji Anti Doubel', 'jumlahKamar' => 10, 'luasM2' => 200],
+            ],
+            'tambakUnits' => [
+                ['satdikId' => 'poltek-aup', 'nama' => 'Tambak Uji Anti Doubel', 'jenis' => 'Tambak', 'luasM2' => 1200],
+            ],
+            'standarItems' => [
+                [
+                    'bidangId' => 'konservasi_ekowisata',
+                    'sec' => 'B',
+                    'grpCode' => 'B.2.99',
+                    'grpName' => 'LAB UJI ANTI DOUBEL',
+                    'subGrp' => 'a. Ruang Uji — B. Peralatan',
+                    'no' => '1',
+                    'nama' => 'Alat Selam Uji Anti Doubel',
+                    'stdVol' => 10,
+                    'satuan' => 'Unit',
+                    'realDetail' => ['akkp-wakatobi' => ['b' => 4, 'rr' => 1, 'rb' => 0]],
+                ],
+            ],
+            'gedungItems' => [
+                ['satdikId' => 'poltek-aup', 'kampus' => 'Kampus Jakarta', 'namaGedung' => 'Gedung Kuliah Uji Anti Doubel', 'jumlahLantai' => 2, 'luasM2' => 600],
+            ],
+        ];
+
+        $imp1 = $this->postJson('/api/bulk-import', $impPayload1);
+        $imp1->assertStatus(201);
+        $asrId = $imp1->json('buildings.0.id');
+        $tbkId = $imp1->json('tambakUnits.0.id');
+        $stdImpId = $imp1->json('standarItems.0.id');
+        $gdgId = $imp1->json('gedungItems.0.id');
+
+        try {
+            // Import ke-2 dengan identitas sama namun angka diperbarui -> harus UPDATE (0 created, 4 updated) & ID tetap sama
+            $impPayload2 = $impPayload1;
+            $impPayload2['buildings'][0]['jumlahKamar'] = 14;
+            $impPayload2['tambakUnits'][0]['luasM2'] = 1500;
+            $impPayload2['standarItems'][0]['realDetail'] = ['akkp-wakatobi' => ['b' => 6, 'rr' => 2, 'rb' => 1]];
+            $impPayload2['gedungItems'][0]['luasM2'] = 750;
+
+            $imp2 = $this->postJson('/api/bulk-import', $impPayload2);
+            $imp2->assertStatus(200);
+            $this->assertSame(0, $imp2->json('counts.created'));
+            $this->assertSame(4, $imp2->json('counts.updated'));
+            $this->assertSame($asrId, $imp2->json('buildings.0.id'));
+            $this->assertSame($tbkId, $imp2->json('tambakUnits.0.id'));
+            $this->assertSame($stdImpId, $imp2->json('standarItems.0.id'));
+            $this->assertSame(9, $imp2->json('standarItems.0.real.akkp-wakatobi'));
+            $this->assertSame($gdgId, $imp2->json('gedungItems.0.id'));
+        } finally {
+            if ($asrId) {
+                $this->deleteJson('/api/asrama?id=' . $asrId);
+            }
+            if ($tbkId) {
+                $this->deleteJson('/api/tambak-kolam?id=' . $tbkId);
+            }
+            if ($stdImpId) {
+                $this->deleteJson('/api/standar-sarpras?id=' . $stdImpId);
+            }
+            if ($gdgId) {
+                $this->deleteJson('/api/gedung?id=' . $gdgId);
+            }
+        }
 
         // Deprecated assets endpoint
         $this->getJson('/APIs/assets.php')->assertStatus(200)->assertJson(['total' => 0]);

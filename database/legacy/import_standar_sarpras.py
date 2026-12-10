@@ -384,9 +384,11 @@ def main():
                     group_notes[current_grp_code] = ' | '.join(row_comments)
                 continue
 
-            # 4. Cek sub-kategori 'A. Perabot' / 'B. Peralatan'
-            if re.match(r'^[AB]\.?$', c_no) and c_name.lower() in ('perabot', 'peralatan'):
-                current_item_cat = c_name.title()
+            # 4. Cek sub-kategori 'A. Perabot' / 'B. Peralatan' / 'C. Media Pembelajaran'
+            if re.match(r'^[ABC]\.?$', c_no, re.IGNORECASE) and c_name.lower() in ('perabot', 'peralatan', 'media pembelajaran'):
+                letter = c_no.rstrip('.').upper()
+                cat_title = 'Media Pembelajaran' if c_name.lower() == 'media pembelajaran' else c_name.title()
+                current_item_cat = f'{letter}. {cat_title}'
                 continue
 
             # 5. Cek sub-ruang berhuruf di kolom nama pada Seksi B (mis. 'a. Ruang Praktikum')

@@ -322,14 +322,19 @@ html {
 .animate-fadeIn { animation: fadeIn 0.2s ease-out; }
 .group:hover .group-hover\:scale-105 { transform: scale(1.05); }
 .cursor-not-allowed { cursor: not-allowed; }
+.gap-0\.5 { gap: 0.125rem; }
 .gap-x-1\.5 { column-gap: 0.375rem; }
 .gap-y-0\.5 { row-gap: 0.125rem; }
+.grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .items-stretch { align-items: stretch; }
+.min-w-\[28px\] { min-width: 28px; }
 .min-w-\[36px\] { min-width: 36px; }
+.min-w-\[38px\] { min-width: 38px; }
 .mr-1\.5 { margin-right: 0.375rem; }
 .pb-5 { padding-bottom: 1.25rem; }
 .pr-11 { padding-right: 2.75rem; }
 .w-1\.5 { width: 0.375rem; }
+.w-14 { width: 3.5rem; }
 .text-sky-600 { color: rgb(2 132 199); }
 .bg-amber-950\/20 { background-color: rgb(69 26 3 / 0.2); }
 .bg-blue-950\/20 { background-color: rgb(23 37 84 / 0.2); }
@@ -340,6 +345,7 @@ html {
 .bg-slate-800\/70 { background-color: rgb(30 41 59 / 0.7); }
 .bg-slate-800\/85 { background-color: rgb(30 41 59 / 0.85); }
 .bg-slate-950\/30 { background-color: rgb(2 6 23 / 0.3); }
+.bg-slate-950\/90 { background-color: rgb(2 6 23 / 0.9); }
 .border-amber-300 { border-color: rgb(252 211 77); }
 .border-amber-500 { border-color: rgb(245 158 11); }
 .border-blue-500 { border-color: rgb(59 130 246); }
@@ -348,6 +354,8 @@ html {
 .border-slate-200 { border-color: rgb(226 232 240); }
 .border-slate-300 { border-color: rgb(203 213 225); }
 .border-slate-700\/90 { border-color: rgb(51 65 85 / 0.9); }
+.border-slate-800\/70 { border-color: rgb(30 41 59 / 0.7); }
+.focus\:border-rose-500:focus { border-color: rgb(244 63 94); }
 .to-amber-950\/90 { --tw-gradient-to: rgb(69 26 3 / 0.9) var(--tw-gradient-to-position); }
 .to-orange-500 { --tw-gradient-to: #f97316 var(--tw-gradient-to-position); }
 .to-rose-950\/90 { --tw-gradient-to: rgb(76 5 25 / 0.9) var(--tw-gradient-to-position); }
@@ -365,14 +373,18 @@ html {
 .shadow-emerald-950\/30 { --tw-shadow-color: rgb(2 44 34 / 0.3); --tw-shadow: var(--tw-shadow-colored); }
 .shadow-rose-950\/30 { --tw-shadow-color: rgb(76 5 25 / 0.3); --tw-shadow: var(--tw-shadow-colored); }
 .shadow-slate-300\/40 { --tw-shadow-color: rgb(203 213 225 / 0.4); --tw-shadow: var(--tw-shadow-colored); }
+.hover\:bg-amber-500\/10:hover { background-color: rgb(245 158 11 / 0.1); }
 .hover\:bg-amber-500\/20:hover { background-color: rgb(245 158 11 / 0.2); }
 .hover\:bg-amber-500\/25:hover { background-color: rgb(245 158 11 / 0.25); }
 .hover\:bg-cyan-950:hover { background-color: rgb(8 51 68); }
 .hover\:bg-cyan-950\/70:hover { background-color: rgb(8 51 68 / 0.7); }
+.hover\:bg-emerald-500\/10:hover { background-color: rgb(16 185 129 / 0.1); }
+.hover\:bg-rose-500\/10:hover { background-color: rgb(244 63 94 / 0.1); }
 .hover\:bg-rose-500\/25:hover { background-color: rgb(244 63 94 / 0.25); }
 .hover\:border-slate-500:hover { border-color: rgb(100 116 139); }
 .hover\:text-amber-200:hover { color: rgb(253 230 138); }
 @media (min-width: 640px) {
+  .sm\:col-span-1 { grid-column: span 1 / span 1; }
   .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sm\:h-6 { height: 1.5rem; }
   .sm\:h-10 { height: 2.5rem; }
@@ -3070,4 +3082,70 @@ html.light .login-submit-btn * {
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* ==============================================================
+   TABEL RESMI STANDAR SARPRAS KKP (STANDAR MINIMAL & STATUS EKSISTING B/RR/RB/JML)
+   ============================================================== */
+.std-th-group-std {
+  background-color: rgba(14, 116, 144, 0.22);
+  color: #67e8f9;
+}
+
+.std-th-group-exist {
+  background-color: rgba(2, 132, 199, 0.25);
+  color: #bae6fd;
+}
+
+.std-subroom-row {
+  background-color: rgba(8, 145, 178, 0.14);
+  color: #e0f2fe;
+  border-top: 1px solid rgba(56, 189, 248, 0.25);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.std-subcat-row {
+  background-color: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+  border-top: 1px solid rgba(71, 85, 105, 0.55);
+  border-bottom: 1px solid rgba(71, 85, 105, 0.55);
+}
+
+html.light .std-official-table thead tr:first-child th {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light .std-official-table thead tr:nth-child(2) th {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .std-official-table thead th.std-th-group-std {
+  background-color: #e0f2fe !important;
+  color: #075985 !important;
+}
+
+html.light .std-official-table thead th.std-th-group-exist {
+  background-color: #dbeafe !important;
+  color: #1e3a8a !important;
+}
+
+html.light .std-official-table td {
+  border-color: #e2e8f0 !important;
+}
+
+html.light tr.std-subroom-row,
+html.light tr.std-subroom-row td {
+  background-color: #e0f2fe !important;
+  color: #0c4a6e !important;
+  border-color: #bae6fd !important;
+}
+
+html.light tr.std-subcat-row,
+html.light tr.std-subcat-row td {
+  background-color: #e2e8f0 !important;
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
 }

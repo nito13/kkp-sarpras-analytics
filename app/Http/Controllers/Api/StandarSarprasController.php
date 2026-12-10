@@ -40,6 +40,8 @@ class StandarSarprasController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $this->service->ensureLatestDatasetSync();
+
         $singleId = $request->query('id');
         if ($singleId) {
             return $this->show($singleId);
@@ -171,14 +173,9 @@ class StandarSarprasController extends Controller
             ? strtoupper((string) $input['sec'])
             : 'A';
 
-        $realMap = [];
-        if (!empty($input['real']) && is_array($input['real'])) {
-            foreach ($input['real'] as $k => $v) {
-                $realMap[$k] = (float) $v;
-            }
-        } elseif (!empty($input['realSatdikId']) && isset($input['realVol']) && $input['realVol'] !== '') {
-            $realMap[trim((string) $input['realSatdikId'])] = (float) $input['realVol'];
-        }
+        $normKondisi = $this->normalizeKondisi($input['kondisi'] ?? null);
+        $realMap = $this->service->mergeRealisasiFromInput($input, [], $normKondisi);
+        $finalKondisi = $this->service->deriveDominantKondisi($realMap, $normKondisi);
 
         $codePrefix = $bidRow->code ?: 'STD';
         if (!empty($input['id'])) {
@@ -204,7 +201,7 @@ class StandarSarprasController extends Controller
             'std_vol' => isset($input['stdVol']) ? (float) $input['stdVol'] : 1.0,
             'satuan' => !empty($input['satuan']) ? trim((string) $input['satuan']) : 'Unit',
             'realisasi_json' => json_encode($realMap, JSON_UNESCAPED_UNICODE),
-            'kondisi' => $this->normalizeKondisi($input['kondisi'] ?? null),
+            'kondisi' => $finalKondisi,
             'keterangan' => !empty($input['ket'] ?? ($input['keterangan'] ?? null)) ? trim((string) ($input['ket'] ?? $input['keterangan'])) : null,
             'sort_order' => $nextOrder,
         ]);
@@ -270,19 +267,17 @@ class StandarSarprasController extends Controller
         }
 
         $currentReal = !empty($existing->realisasi_json) ? (json_decode($existing->realisasi_json, true) ?: []) : [];
+        $effectiveKondisi = array_key_exists('kondisi', $input)
+            ? $updates['kondisi']
+            : $existing->kondisi;
         $realChanged = false;
-        if (isset($input['real']) && is_array($input['real'])) {
-            foreach ($input['real'] as $sid => $vol) {
-                $currentReal[$sid] = (float) $vol;
-            }
-            $realChanged = true;
-        } elseif (isset($input['satdikId']) && isset($input['realVol'])) {
-            $currentReal[$input['satdikId']] = (float) $input['realVol'];
-            $realChanged = true;
-        }
+        $mergedReal = $this->service->mergeRealisasiFromInput($input, $currentReal, $effectiveKondisi, $realChanged);
 
         if ($realChanged) {
-            $updates['realisasi_json'] = json_encode($currentReal, JSON_UNESCAPED_UNICODE);
+            $updates['realisasi_json'] = json_encode($mergedReal, JSON_UNESCAPED_UNICODE);
+            if (!array_key_exists('kondisi', $input)) {
+                $updates['kondisi'] = $this->service->deriveDominantKondisi($mergedReal, $existing->kondisi);
+            }
         }
 
         if (empty($updates)) {

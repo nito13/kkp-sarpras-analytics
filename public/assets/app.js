@@ -4798,7 +4798,8 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 		initialType = "asrama",
 		standarBidangList = [],
 		satdikList = SATDIK_LIST,
-		currentUser = null
+		currentUser = null,
+		existingDatasets = {}
 	}) {
 		const lockedSatdik = currentUser?.accessibleSatdik && currentUser.accessibleSatdik !== "ALL"
 			? currentUser.accessibleSatdik
@@ -4909,15 +4910,16 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 		const [standarForm, setStandarForm] = useState({
 			bidangId: defaultBidangId,
 			sec: "B",
-			grpCode: "B.1",
+			grpCode: "B.2.1",
 			grpName: "Peralatan Praktik Kejuruan",
-			subGrp: "Peralatan Utama",
+			subGrp: "a. Ruang Praktik — B. Peralatan",
 			nama: "",
 			stdVol: 1,
 			satuan: "Unit",
 			realSatdikId: defaultSatdikId,
-			realVol: 1,
-			kondisi: "Baik",
+			realB: 1,
+			realRR: 0,
+			realRB: 0,
 			ket: ""
 		});
 
@@ -5030,13 +5032,34 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 		};
 
 		// -------------------------------------------------------------
-		// TAB 4 STATE: Import File Excel (.xlsx / .xls / .csv)
+		// TAB 4 STATE: Import File Excel (.xlsx / .xls / .csv) — Smart Upsert Anti-Doubel
 		// -------------------------------------------------------------
 		const fileInputRef = useRef(null);
 		const [isDragging, setIsDragging] = useState(false);
 		const [selectedFileInfo, setSelectedFileInfo] = useState(null);
+		const [rawExcelBuffer, setRawExcelBuffer] = useState(null);
+		const [importTargetBidangId, setImportTargetBidangId] = useState("");
+		const [importTargetSatdikId, setImportTargetSatdikId] = useState(lockedSatdik || "");
 		const [importPreview, setImportPreview] = useState(null);
 		const [isParsingFile, setIsParsingFile] = useState(false);
+
+		useEffect(() => {
+			if (!rawExcelBuffer || !selectedFileInfo || typeof window.SARPRAS_EXCEL?.parseImportExcelWorkbook !== "function") return;
+			try {
+				const reparsed = window.SARPRAS_EXCEL.parseImportExcelWorkbook(rawExcelBuffer, {
+					satdikList: effectiveSatdikList,
+					standarBidangList: effectiveBidangList,
+					currentUser,
+					fileName: selectedFileInfo.name,
+					targetBidangId: importTargetBidangId || undefined,
+					targetSatdikId: (lockedSatdik || importTargetSatdikId) || undefined
+				});
+				setImportPreview(reparsed);
+				if (reparsed.totalValid > 0) setErrorMsg("");
+			} catch (e) {
+				// ignore reparse error
+			}
+		}, [importTargetBidangId, importTargetSatdikId]);
 
 		if (!isOpen) return null;
 
@@ -5085,9 +5108,13 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 				const parsed = window.SARPRAS_EXCEL.parseImportExcelWorkbook(arrayBuffer, {
 					satdikList: effectiveSatdikList,
 					standarBidangList: effectiveBidangList,
-					currentUser
+					currentUser,
+					fileName: file.name,
+					targetBidangId: importTargetBidangId || undefined,
+					targetSatdikId: (lockedSatdik || importTargetSatdikId) || undefined
 				});
 
+				setRawExcelBuffer(arrayBuffer);
 				setSelectedFileInfo({
 					name: file.name,
 					sizeKB: Math.max(1, Math.round(file.size / 1024))
@@ -5121,78 +5148,163 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 
 		const handleResetImport = () => {
 			setSelectedFileInfo(null);
+			setRawExcelBuffer(null);
 			setImportPreview(null);
 			setErrorMsg("");
 			setSuccessMsg("");
 			if (fileInputRef.current) fileInputRef.current.value = "";
 		};
 
-		// Gabungkan sampel baris untuk tabel pratinjau
+		// Helper deteksi Smart Upsert (Anti-Doubel): cocokkan terhadap dataset aktif di ke-7 menu
+		const normMatchKey = (v) => String(v || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "");
+		const normSubGrpKey = (v) => {
+			const s = String(v || "").trim();
+			if (!s || s === "-") return "";
+			return s
+				.split(/\s*(?:—|--|•|\|)\s*/)
+				.map((seg, idx) => {
+					let t = seg.trim();
+					if (idx === 0) t = t.replace(/^[a-z]\.\s*/i, "");
+					t = t.replace(/^[abc]\.\s*/i, "");
+					if (t.toLowerCase() === "peralatan utama") t = "peralatan";
+					return normMatchKey(t);
+				})
+				.filter(Boolean)
+				.join("::");
+		};
+
+		const exAsrama = existingDatasets?.asramaData?.buildings || [];
+		const exTambak = existingDatasets?.tambakData?.units || [];
+		const exPemb = existingDatasets?.pembelajaranData || [];
+		const exStandar = existingDatasets?.standarData?.items || [];
+		const exTanah = existingDatasets?.tanahData || [];
+		const exKapal = existingDatasets?.kapalData || [];
+		const exGedung = existingDatasets?.gedungData || [];
+
+		const isExistingAsrama = (b) => exAsrama.some((x) =>
+			(b.id && x.id === b.id) ||
+			(x.satdikId === b.satdikId && normMatchKey(x.nama) === normMatchKey(b.nama) && (
+				normMatchKey(x.kampus) === normMatchKey(b.kampus) || !normMatchKey(b.kampus) || normMatchKey(b.kampus) === "kampusutama" || !normMatchKey(x.kampus) || normMatchKey(x.kampus) === "kampusutama"
+			))
+		);
+		const isExistingTambak = (tb) => exTambak.some((x) =>
+			(tb.id && x.id === tb.id) || (x.satdikId === tb.satdikId && normMatchKey(x.nama) === normMatchKey(tb.nama))
+		);
+		const isExistingPemb = (pf) => exPemb.some((x) =>
+			(pf.id && x.id === pf.id) || (x.satdikId === pf.satdikId && x.category === pf.category && normMatchKey(x.name || x.nama) === normMatchKey(pf.name || pf.nama))
+		);
+		const isExistingStandar = (st) => {
+			if (st.id && exStandar.some((x) => x.id === st.id)) return true;
+			const nNama = normMatchKey(st.nama);
+			const nGrp = normMatchKey(st.grpCode);
+			const nSub = normSubGrpKey(st.subGrp);
+			const exact = exStandar.some((x) =>
+				x.bidangId === st.bidangId && x.sec === st.sec && normMatchKey(x.grpCode) === nGrp && normSubGrpKey(x.subGrp) === nSub && normMatchKey(x.nama) === nNama
+			);
+			if (exact) return true;
+			if (!nSub) {
+				const grpMatches = exStandar.filter((x) => x.bidangId === st.bidangId && x.sec === st.sec && normMatchKey(x.grpCode) === nGrp && normMatchKey(x.nama) === nNama);
+				if (grpMatches.length >= 1) return true;
+			}
+			return false;
+		};
+		const isExistingTanah = (tp) => {
+			if (tp.id && exTanah.some((x) => x.id === tp.id)) return true;
+			const cert = tp.noSertifikat && tp.noSertifikat !== "-" ? normMatchKey(tp.noSertifikat) : "";
+			return exTanah.some((x) => {
+				if (x.satdikId !== tp.satdikId) return false;
+				const xCert = x.noSertifikat && x.noSertifikat !== "-" ? normMatchKey(x.noSertifikat) : "";
+				if (cert && xCert) return cert === xCert;
+				if (!cert && !xCert && normMatchKey(x.namaBidang) === normMatchKey(tp.namaBidang)) {
+					const nAl = normMatchKey(tp.alamat || tp.lokasi);
+					return nAl ? normMatchKey(x.alamat || x.lokasi) === nAl : Math.abs((Number(x.luasM2) || 0) - (Number(tp.luasM2) || 0)) < 0.01;
+				}
+				return false;
+			});
+		};
+		const isExistingKapal = (kv) => exKapal.some((x) =>
+			(kv.id && x.id === kv.id) || (x.satdikId === kv.satdikId && normMatchKey(x.namaKapal) === normMatchKey(kv.namaKapal))
+		);
+		const isExistingGedung = (gi) => exGedung.some((x) =>
+			(gi.id && x.id === gi.id) || (x.satdikId === gi.satdikId && normMatchKey(x.namaGedung) === normMatchKey(gi.namaGedung) && (
+				normMatchKey(x.kampus) === normMatchKey(gi.kampus) || !normMatchKey(gi.kampus) || normMatchKey(gi.kampus) === "kampusutama" || !normMatchKey(x.kampus) || normMatchKey(x.kampus) === "kampusutama"
+			))
+		);
+
+		// Gabungkan sampel baris untuk tabel pratinjau + deteksi BARU vs PERBARUI
 		const combinedPreviewRows = [];
+		let previewNewCount = 0;
+		let previewUpdateCount = 0;
+		const pushPreviewRow = (rowObj, isUpd) => {
+			if (isUpd) previewUpdateCount++;
+			else previewNewCount++;
+			combinedPreviewRows.push({ ...rowObj, isUpdate: isUpd });
+		};
+
 		if (importPreview) {
 			(importPreview.buildings || []).forEach((b) => {
-				combinedPreviewRows.push({
+				pushPreviewRow({
 					badge: "Gedung Asrama",
 					badgeClass: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
 					lokasi: b.satdikName || b.satdikId,
 					nama: b.nama,
 					detail: b.jumlahKamar + " Kamar • " + b.luasM2 + " m² • Kapasitas " + b.kapasitas + " Org (" + b.status + ")"
-				});
+				}, isExistingAsrama(b));
 			});
 			(importPreview.tambakUnits || []).forEach((tb) => {
-				combinedPreviewRows.push({
+				pushPreviewRow({
 					badge: "Tambak & Kolam",
 					badgeClass: "bg-teal-500/15 text-teal-300 border-teal-500/30",
 					lokasi: tb.satdikName || tb.satdikId,
 					nama: tb.nama,
 					detail: tb.jenis + " • " + tb.luasM2 + " m² • " + tb.kondisi + " (" + tb.statusOperasional + ")"
-				});
+				}, isExistingTambak(tb));
 			});
 			(importPreview.pembelajaranFacilities || []).forEach((pf) => {
 				const catLabel = pf.category === 'kelas' ? 'Ruang Kelas' : pf.category === 'perpustakaan' ? 'Perpustakaan' : pf.category === 'tefa' ? 'TEFA' : 'Simulator';
-				combinedPreviewRows.push({
+				pushPreviewRow({
 					badge: "Pembelajaran",
 					badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
 					lokasi: pf.satdikName || pf.satdikId,
 					nama: pf.name,
 					detail: catLabel + " • " + pf.luasM2 + " m² • Kapasitas " + pf.kapasitas + " Org (" + pf.kondisi + ")"
-				});
+				}, isExistingPemb(pf));
 			});
 			(importPreview.standarItems || []).forEach((st) => {
-				combinedPreviewRows.push({
+				pushPreviewRow({
 					badge: "Standar Prodi",
 					badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
 					lokasi: st.bidangNama || st.bidangId,
-					nama: st.nama,
-					detail: "Sek. " + st.sec + " • Standar: " + st.stdVol + " " + st.satuan + (st.realPreview ? " • Riil " + st.realPreview : "")
-				});
+					nama: (st.grpCode ? "[" + st.grpCode + "] " : "") + st.nama,
+					detail: "Sek. " + (st.subSec || st.sec) + " • Standar: " + st.stdVol + " " + st.satuan + (st.realPreview ? " • " + st.realPreview : "")
+				}, isExistingStandar(st));
 			});
 			(importPreview.tanahParcels || []).forEach((tp) => {
-				combinedPreviewRows.push({
+				pushPreviewRow({
 					badge: "Tanah & Lahan",
 					badgeClass: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
 					lokasi: tp.satdikName || tp.satdikId,
 					nama: (tp.noSertifikat && tp.noSertifikat !== '-') ? ("No. Sertifikat: " + tp.noSertifikat) : (tp.namaBidang || "Lahan Satdik"),
-					detail: (tp.luasM2 || 0).toLocaleString("id-ID") + " m² • Pemilik: " + (tp.atasNama || "KKP") + (tp.lokasi || tp.alamat ? " • Lokasi: " + (tp.lokasi || tp.alamat) : "") + (tp.fotoSatelit ? " • Foto Satelit Terlampir" : "")
-				});
+					detail: (tp.luasM2 || 0).toLocaleString("id-ID") + " m² • Pemilik: " + (tp.atasNama || "KKP") + (tp.lokasi || tp.alamat ? " • Lokasi: " + (tp.lokasi || tp.alamat) : "")
+				}, isExistingTanah(tp));
 			});
 			(importPreview.kapalVessels || []).forEach((kv) => {
-				combinedPreviewRows.push({
+				pushPreviewRow({
 					badge: "Kapal Latih",
 					badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
 					lokasi: kv.satdikName || kv.satdikId,
 					nama: kv.namaKapal,
 					detail: (kv.tonageGt || 0) + " GT • P: " + (kv.panjangKapal || 0) + " m • " + (kv.jenisKapal || "-") + " • ABK: " + (kv.jumlahAbk || 0) + " Org"
-				});
+				}, isExistingKapal(kv));
 			});
 			(importPreview.gedungItems || []).forEach((gi) => {
-				combinedPreviewRows.push({
+				pushPreviewRow({
 					badge: "Gedung & Bangunan",
 					badgeClass: "bg-violet-500/15 text-violet-300 border-violet-500/30",
 					lokasi: (gi.satdikName || gi.satdikId) + (gi.satdikId === "poltek-aup" && gi.kampus ? " (" + gi.kampus + ")" : ""),
 					nama: gi.namaGedung,
 					detail: (gi.jenisGedung || "-") + " • " + (gi.jumlah || 1) + " Unit • " + (gi.jumlahLantai || 1) + " Lantai • " + (gi.luasM2 || 0).toLocaleString("id-ID") + " m²"
-				});
+				}, isExistingGedung(gi));
 			});
 		}
 
@@ -5340,21 +5452,34 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 						return;
 					}
 					const realObj = {};
-					if (standarForm.realSatdikId && standarForm.realVol !== "") {
-						realObj[standarForm.realSatdikId] = Number(standarForm.realVol) || 0;
+					const realDetailObj = {};
+					if (standarForm.realSatdikId) {
+						const vb = Math.max(0, Number(standarForm.realB) || 0);
+						const vrr = Math.max(0, Number(standarForm.realRR) || 0);
+						const vrb = Math.max(0, Number(standarForm.realRB) || 0);
+						const vjml = vb + vrr + vrb;
+						realObj[standarForm.realSatdikId] = vjml;
+						realDetailObj[standarForm.realSatdikId] = { b: vb, rr: vrr, rb: vrb, jml: vjml };
 					}
+					const domKond = (Number(standarForm.realRB) || 0) > 0
+						? "RB"
+						: (Number(standarForm.realRR) || 0) > 0
+							? "RR"
+							: (Number(standarForm.realB) || 0) > 0 ? "B" : "";
 					const itemPayload = {
 						bidangId: standarForm.bidangId,
 						sec: standarForm.sec,
+						subSec: standarForm.sec === "B" && String(standarForm.grpCode || "").startsWith("B.1") ? "B.1" : (standarForm.sec === "B" ? "B.2" : "A"),
 						grpCode: standarForm.grpCode || "-",
 						grpName: standarForm.grpName || "-",
-						subGrp: standarForm.subGrp || "-",
+						subGrp: standarForm.subGrp || "",
 						nama: standarForm.nama,
 						stdVol: Number(standarForm.stdVol) || 1,
 						satuan: standarForm.satuan || "Unit",
-						kondisi: standarForm.kondisi || "Baik",
+						kondisi: domKond,
 						ket: standarForm.ket || "",
-						real: realObj
+						real: realObj,
+						realDetail: realDetailObj
 					};
 					if (onAddItem) {
 						await onAddItem(itemPayload);
@@ -5377,8 +5502,12 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 							kapalVessels: importPreview.kapalVessels || [],
 							gedungItems: importPreview.gedungItems || []
 						});
+						const newCnt = res?.counts?.created ?? previewNewCount;
+						const updCnt = res?.counts?.updated ?? previewUpdateCount;
 						const totalSaved = res?.counts?.total || importPreview.totalValid;
-						setSuccessMsg("Berhasil mengimpor " + totalSaved + " baris data Excel ke sistem & database!");
+						setSuccessMsg(
+							`Sinkronisasi Excel berhasil (${totalSaved} baris): ${newCnt} data baru ditambahkan & ${updCnt} data diperbarui tanpa duplikasi!`
+						);
 					} else {
 						for (const b of (importPreview.buildings || [])) {
 							if (onAddBuilding) await onAddBuilding(b);
@@ -6537,12 +6666,14 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 							)
 						),
 						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-950/40 p-3 rounded-xl border border-slate-800 space-y-3" },
-							/* @__PURE__ */ React.createElement("div", { className: "text-slate-300 font-semibold text-[11px] flex items-center justify-between" },
-								/* @__PURE__ */ React.createElement("span", null, "Input Realisasi Kuantitas Kampus (Opsional)"),
-								/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-normal" }, "Langsung memetakan pencapaian kampus")
+							/* @__PURE__ */ React.createElement("div", { className: "text-slate-300 font-semibold text-[11px] flex flex-wrap items-center justify-between gap-1" },
+								/* @__PURE__ */ React.createElement("span", null, "Status Eksisting Kampus: B • RR • RB • JML"),
+								/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-mono font-bold" },
+									`JML = ${(Math.max(0, Number(standarForm.realB) || 0) + Math.max(0, Number(standarForm.realRR) || 0) + Math.max(0, Number(standarForm.realRB) || 0))} ${standarForm.satuan || "Unit"}`
+								)
 							),
-							/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-3" },
-								/* @__PURE__ */ React.createElement("div", null,
+							/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-4 gap-2.5" },
+								/* @__PURE__ */ React.createElement("div", { className: "sm:col-span-1" },
 									/* @__PURE__ */ React.createElement("label", { className: "text-slate-400 block mb-1 text-[10px]" }, "Satuan Pendidikan"),
 									/* @__PURE__ */ React.createElement("select", {
 										name: "realSatdikId",
@@ -6553,28 +6684,37 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 									}, effectiveSatdikList.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.id, value: s.id }, s.shortName)))
 								),
 								/* @__PURE__ */ React.createElement("div", null,
-									/* @__PURE__ */ React.createElement("label", { className: "text-slate-400 block mb-1 text-[10px]" }, "Kuantitas Riil Dimiliki"),
+									/* @__PURE__ */ React.createElement("label", { className: "text-emerald-400 font-semibold block mb-1 text-[10px]" }, "Baik (B)"),
 									/* @__PURE__ */ React.createElement("input", {
 										type: "number",
-										name: "realVol",
+										name: "realB",
 										min: "0",
-										value: standarForm.realVol,
+										value: standarForm.realB,
 										onChange: handleStandarChange,
-										className: "w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs font-mono"
+										className: "w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-emerald-500 text-xs font-mono font-bold"
 									})
 								),
 								/* @__PURE__ */ React.createElement("div", null,
-									/* @__PURE__ */ React.createElement("label", { className: "text-slate-400 block mb-1 text-[10px]" }, "Kondisi Fisik Riil"),
-									/* @__PURE__ */ React.createElement("select", {
-										name: "kondisi",
-										value: standarForm.kondisi,
+									/* @__PURE__ */ React.createElement("label", { className: "text-amber-400 font-semibold block mb-1 text-[10px]" }, "Rusak Ringan (RR)"),
+									/* @__PURE__ */ React.createElement("input", {
+										type: "number",
+										name: "realRR",
+										min: "0",
+										value: standarForm.realRR,
 										onChange: handleStandarChange,
-										className: "w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-cyan-500 text-xs"
-									},
-										/* @__PURE__ */ React.createElement("option", { value: "Baik" }, "Baik (Layak)"),
-										/* @__PURE__ */ React.createElement("option", { value: "Rusak Ringan" }, "Rusak Ringan"),
-										/* @__PURE__ */ React.createElement("option", { value: "Rusak Berat" }, "Rusak Berat")
-									)
+										className: "w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500 text-xs font-mono font-bold"
+									})
+								),
+								/* @__PURE__ */ React.createElement("div", null,
+									/* @__PURE__ */ React.createElement("label", { className: "text-rose-400 font-semibold block mb-1 text-[10px]" }, "Rusak Berat (RB)"),
+									/* @__PURE__ */ React.createElement("input", {
+										type: "number",
+										name: "realRB",
+										min: "0",
+										value: standarForm.realRB,
+										onChange: handleStandarChange,
+										className: "w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-rose-500 text-xs font-mono font-bold"
+									})
 								)
 							)
 						),
@@ -6703,6 +6843,39 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 								className: "hidden"
 							}),
 
+							/* PENGATURAN TARGET OPSIONAL UNTUK FILE MATRIKS STANDAR KKP (B/RR/RB/JML) & PROTEKSI ANTI-DOUBEL */
+							/* @__PURE__ */ React.createElement("div", { className: "p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2" },
+								/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-1 text-[11px]" },
+									/* @__PURE__ */ React.createElement("span", { className: "font-semibold text-cyan-300" }, "Mode Smart Upsert (Anti-Doubel) Aktif untuk Seluruh 7 Menu"),
+									/* @__PURE__ */ React.createElement("span", { className: "text-slate-400" }, "Data yang sudah ada otomatis di-update • Data baru ditambahkan")
+								),
+								/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1" },
+									/* @__PURE__ */ React.createElement("div", null,
+										/* @__PURE__ */ React.createElement("label", { className: "block text-[10px] text-slate-400 mb-1" }, "Target Kampus (Khusus Unggah Sheet Matriks Standar KKP seperti 14. KONSERVASI)"),
+										/* @__PURE__ */ React.createElement("select", {
+											value: lockedSatdik || importTargetSatdikId,
+											disabled: Boolean(lockedSatdik),
+											onChange: (e) => setImportTargetSatdikId(e.target.value),
+											className: "w-full bg-slate-950 border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500 disabled:opacity-60"
+										},
+											/* @__PURE__ */ React.createElement("option", { value: "" }, "Deteksi Otomatis dari File / Kolom Satdik"),
+											effectiveSatdikList.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.id, value: s.id }, s.shortName || s.name))
+										)
+									),
+									/* @__PURE__ */ React.createElement("div", null,
+										/* @__PURE__ */ React.createElement("label", { className: "block text-[10px] text-slate-400 mb-1" }, "Target Rumpun Prodi (Opsional bila nama sheet Excel tidak memuat nama prodi)"),
+										/* @__PURE__ */ React.createElement("select", {
+											value: importTargetBidangId,
+											onChange: (e) => setImportTargetBidangId(e.target.value),
+											className: "w-full bg-slate-950 border border-slate-700 rounded-lg py-1.5 px-2.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+										},
+											/* @__PURE__ */ React.createElement("option", { value: "" }, "Deteksi Otomatis dari Nama Sheet / Kolom Prodi"),
+											effectiveBidangList.map((b) => /* @__PURE__ */ React.createElement("option", { key: b.id, value: b.id }, b.nama))
+										)
+									)
+								)
+							),
+
 							/* @__PURE__ */ React.createElement("div", {
 								onDragOver: (e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); },
 								onDragLeave: (e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); },
@@ -6734,8 +6907,16 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 									/* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[10px]" }, "LANGKAH 3"),
 									/* @__PURE__ */ React.createElement("h4", { className: "font-bold text-white text-xs sm:text-sm" }, "Hasil Pembacaan & Validasi Baris Data")
 								),
-								/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-bold " + (importPreview.totalValid > 0 ? "text-emerald-400" : "text-amber-400") },
-									importPreview.totalValid + " Baris Valid Siap Disimpan"
+								/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-1.5 text-[11px] font-bold" },
+									/* @__PURE__ */ React.createElement("span", { className: importPreview.totalValid > 0 ? "text-white" : "text-amber-400" },
+										importPreview.totalValid + " Baris Valid:"
+									),
+									/* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
+										"+" + previewNewCount + " Baru"
+									),
+									/* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30" },
+										"↻ " + previewUpdateCount + " Diperbarui (Anti-Doubel)"
+									)
 								)
 							),
 
@@ -6790,6 +6971,7 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 									/* @__PURE__ */ React.createElement("table", { className: "w-full text-left border-collapse text-[11px]" },
 										/* @__PURE__ */ React.createElement("thead", { className: "bg-slate-900 text-slate-400 sticky top-0" },
 											/* @__PURE__ */ React.createElement("tr", null,
+												/* @__PURE__ */ React.createElement("th", { className: "py-2 px-3 font-semibold" }, "Aksi"),
 												/* @__PURE__ */ React.createElement("th", { className: "py-2 px-3 font-semibold" }, "Kategori"),
 												/* @__PURE__ */ React.createElement("th", { className: "py-2 px-3 font-semibold" }, "Satdik / Rumpun"),
 												/* @__PURE__ */ React.createElement("th", { className: "py-2 px-3 font-semibold" }, "Nama Data"),
@@ -6798,6 +6980,11 @@ const EarlyWarningMaintenance = window.__EarlyWarningMaintenance;
 										),
 										/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800/70 bg-slate-950/40" },
 											combinedPreviewRows.slice(0, 25).map((r, i) => /* @__PURE__ */ React.createElement("tr", { key: i, className: "hover:bg-slate-900/60" },
+												/* @__PURE__ */ React.createElement("td", { className: "py-1.5 px-3 whitespace-nowrap" },
+													r.isUpdate
+														? /* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded border text-[10px] font-bold bg-sky-500/15 text-sky-300 border-sky-500/30" }, "UPDATE")
+														: /* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded border text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border-emerald-500/30" }, "BARU")
+												),
 												/* @__PURE__ */ React.createElement("td", { className: "py-1.5 px-3 whitespace-nowrap" },
 													/* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded border text-[10px] font-semibold " + r.badgeClass }, r.badge)
 												),
@@ -8034,6 +8221,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 		"TEFA", "TPI", "TPHP", "MP", "PI", "BP", "KALK", "BBM", "HACCP", "SNI", "ISO",
 		"DNA", "PCR", "PH", "DO", "BOD", "COD", "RAS", "LAN", "LCD", "LED", "TV", "CCTV",
 		"UPS", "VHF", "UHF", "SSB", "EPIRB", "SART", "AIS", "RPM", "HP", "KW", "KVA",
+		"TPS3R", "TP3SR", "TIC", "APAR", "APD", "BCD", "P3K", "WIFI", "VR",
 		"I", "II", "III", "IV", "V", "VI"
 	]);
 	const STANDAR_LOWER_WORDS = new Set([
@@ -8083,6 +8271,76 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 		return {
 			title: formatReadableTitleCase(mainPart),
 			subtitle: formatReadableTitleCase(subPart)
+		};
+	}
+
+	function getCampusConditionCounts(item, sid) {
+		const det = item?.realDetail && typeof item.realDetail[sid] === "object" && item.realDetail[sid] !== null
+			? item.realDetail[sid]
+			: null;
+		if (det) {
+			const b = Math.max(0, Number(det.b) || 0);
+			const rr = Math.max(0, Number(det.rr) || 0);
+			const rb = Math.max(0, Number(det.rb) || 0);
+			const hasExplicit = det.b !== undefined || det.rr !== undefined || det.rb !== undefined;
+			const jml = hasExplicit ? (b + rr + rb) : Math.max(0, Number(det.jml) || 0);
+			return { b, rr, rb, jml };
+		}
+		const rawVal = item?.real ? item.real[sid] : undefined;
+		if (rawVal && typeof rawVal === "object") {
+			const b = Math.max(0, Number(rawVal.b) || 0);
+			const rr = Math.max(0, Number(rawVal.rr) || 0);
+			const rb = Math.max(0, Number(rawVal.rb) || 0);
+			return { b, rr, rb, jml: b + rr + rb };
+		}
+		const jml = Math.max(0, Number(rawVal) || 0);
+		if (jml <= 0) return { b: 0, rr: 0, rb: 0, jml: 0 };
+		const kond = String(item?.kondisi || "").trim().toUpperCase();
+		if (kond === "RR" || kond === "RUSAK RINGAN") return { b: 0, rr: jml, rb: 0, jml };
+		if (kond === "RB" || kond === "RUSAK BERAT") return { b: 0, rr: 0, rb: jml, jml };
+		return { b: jml, rr: 0, rb: 0, jml };
+	}
+
+	function parseSubGroupContext(subGrp) {
+		const raw = String(subGrp || "").trim();
+		if (!raw) return { subRoom: "", catCode: "", catTitle: "" };
+
+		const normalizeCategory = (catRaw) => {
+			const c = String(catRaw || "").trim();
+			if (!c) return { catCode: "", catTitle: "" };
+			const m = c.match(/^([ABC])\.\s*(.+)$/i);
+			if (m) {
+				return { catCode: `${m[1].toUpperCase()}.`, catTitle: formatReadableTitleCase(m[2].trim()) };
+			}
+			const low = c.toLowerCase();
+			if (low === "perabot") return { catCode: "A.", catTitle: "Perabot" };
+			if (low === "peralatan" || low === "peralatan utama") return { catCode: "B.", catTitle: formatReadableTitleCase(c) };
+			if (low === "media pembelajaran") return { catCode: "C.", catTitle: "Media Pembelajaran" };
+			return { catCode: "•", catTitle: formatReadableTitleCase(c) };
+		};
+
+		if (raw.includes(" — ")) {
+			const parts = raw.split(" — ").map((p) => p.trim()).filter(Boolean);
+			const roomRaw = parts[0] || "";
+			const roomMatch = roomRaw.match(/^([a-z])\.\s*(.+)$/i);
+			const subRoom = roomMatch
+				? `${roomMatch[1].toLowerCase()}. ${formatReadableTitleCase(roomMatch[2])}`
+				: formatReadableTitleCase(roomRaw);
+			const catParsed = normalizeCategory(parts.slice(1).join(" — "));
+			return { subRoom, ...catParsed };
+		}
+
+		if (/^([ABC]\.\s*)?(perabot|peralatan|peralatan utama|media pembelajaran)$/i.test(raw)) {
+			return { subRoom: "", ...normalizeCategory(raw) };
+		}
+
+		const roomMatch = raw.match(/^([a-z])\.\s*(.+)$/i);
+		return {
+			subRoom: roomMatch
+				? `${roomMatch[1].toLowerCase()}. ${formatReadableTitleCase(roomMatch[2])}`
+				: formatReadableTitleCase(raw),
+			catCode: "",
+			catTitle: ""
 		};
 	}
 
@@ -8378,7 +8636,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 						: Object.keys(it.real || {});
 					const sv = Number(it.stdVol) || 1;
 					const matchGap = targetSids.some((sid) => {
-						const rv = Number(it.real?.[sid]) || 0;
+						const rv = getCampusConditionCounts(it, sid).jml;
 						if (gapFilter === "KOSONG") return rv === 0;
 						if (gapFilter === "KURANG") return rv > 0 && rv < sv;
 						if (gapFilter === "TERPENUHI") return rv >= sv;
@@ -8419,6 +8677,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 						bidangId: it.bidangId,
 						bidangNama: bObj.nama || it.bidangId,
 						sec: it.sec,
+						subSec: it.subSec || it.sec,
 						grpCode: it.grpCode,
 						grpName: it.grpName,
 						groupNote: gNote,
@@ -8431,12 +8690,13 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 					};
 					groups.push(gMap[key]);
 				}
-					const g = gMap[key];
+				const g = gMap[key];
 				g.items.push(it);
 				const sv = Number(it.stdVol) || 1;
 				matrixSatdikIds.forEach((sid) => {
-					if (it.real && it.real[sid] !== undefined) {
-						const rv = Number(it.real[sid]) || 0;
+					const hasCampus = (it.real && it.real[sid] !== undefined) || (it.realDetail && it.realDetail[sid] !== undefined);
+					if (hasCampus) {
+						const rv = getCampusConditionCounts(it, sid).jml;
 						g.totalCells += 1;
 						g.campusSet.add(sid);
 						if (rv >= sv) g.fullCells += 1;
@@ -8557,8 +8817,22 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 			selectedSatdik === "ALL" ? "11 Satdik Pendidikan Tinggi" : (satdikMap[selectedSatdik]?.shortName || selectedSatdik)
 		].join(" • ");
 
-		// CRUD Actions: Buka Modal Edit & Simpan
+		// CRUD Actions: Buka Modal Edit & Simpan (Format Resmi B + RR + RB = JML)
 		const openEditItemModal = (item, focusSatdikId = null) => {
+			const bObj = bidangMap[item.bidangId] || {};
+			const allSids = new Set([
+				...(bObj.satdikIds || []),
+				...Object.keys(item.real || {}),
+				...Object.keys(item.realDetail || {})
+			]);
+			const initReal = {};
+			const initRealDetail = {};
+			allSids.forEach((sid) => {
+				const det = getCampusConditionCounts(item, sid);
+				initReal[sid] = det.jml;
+				initRealDetail[sid] = { b: det.b, rr: det.rr, rb: det.rb, jml: det.jml };
+			});
+
 			setEditingItem({
 				id: item.id,
 				bidangId: item.bidangId,
@@ -8571,14 +8845,9 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 				nama: item.nama || "",
 				stdVol: item.stdVol ?? 1,
 				satuan: item.satuan || "Unit",
-				kondisi: (() => {
-					const k = String(item.kondisi || "").trim().toLowerCase();
-					if (k === "rr" || k === "rusak ringan") return "RR";
-					if (k === "rb" || k === "rusak berat") return "RB";
-					return "B";
-				})(),
 				ket: item.ket || "",
-				real: { ...(item.real || {}) },
+				real: initReal,
+				realDetail: initRealDetail,
 				_focusSatdikId: focusSatdikId,
 				_isNew: false
 			});
@@ -8588,24 +8857,27 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 			const curBidang = catalogBidang !== "ALL" ? catalogBidang : (availableBidang[0]?.id || "penangkapan_ikan");
 			const bObj = bidangMap[curBidang] || {};
 			const initialReal = {};
+			const initialRealDetail = {};
 			(bObj.satdikIds || []).forEach((sid) => {
 				initialReal[sid] = 0;
+				initialRealDetail[sid] = { b: 0, rr: 0, rb: 0, jml: 0 };
 			});
+			const initSec = secFilter !== "ALL" ? secFilter : "A";
 			setEditingItem({
 				id: "",
 				bidangId: curBidang,
-				sec: secFilter !== "ALL" ? secFilter : "A",
-				subSec: secFilter !== "ALL" ? secFilter : "A",
-				grpCode: "A.1",
+				sec: initSec,
+				subSec: initSec === "B" ? "B.2" : "A",
+				grpCode: initSec === "B" ? "B.2.1" : "A.1",
 				grpName: "FASILITAS STANDAR",
-				subGrp: "",
+				subGrp: initSec === "B" ? "a. Ruang Praktik — B. Peralatan" : "",
 				no: "",
 				nama: "",
 				stdVol: 1,
 				satuan: "Unit",
-				kondisi: "B",
 				ket: "",
 				real: initialReal,
+				realDetail: initialRealDetail,
 				_focusSatdikId: null,
 				_isNew: true
 			});
@@ -8619,6 +8891,36 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 			}
 			setIsSaving(true);
 			try {
+				const cleanReal = {};
+				const cleanDetail = {};
+				let sumB = 0;
+				let sumRR = 0;
+				let sumRB = 0;
+
+				const sids = new Set([
+					...Object.keys(editingItem.real || {}),
+					...Object.keys(editingItem.realDetail || {})
+				]);
+				sids.forEach((sid) => {
+					const rawDet = editingItem.realDetail?.[sid];
+					let b = 0, rr = 0, rb = 0;
+					if (rawDet && typeof rawDet === "object") {
+						b = Math.max(0, Number(rawDet.b) || 0);
+						rr = Math.max(0, Number(rawDet.rr) || 0);
+						rb = Math.max(0, Number(rawDet.rb) || 0);
+					} else {
+						b = Math.max(0, Number(editingItem.real?.[sid]) || 0);
+					}
+					const jml = b + rr + rb;
+					cleanReal[sid] = jml;
+					cleanDetail[sid] = { b, rr, rb, jml };
+					sumB += b;
+					sumRR += rr;
+					sumRB += rb;
+				});
+
+				const domKondisi = sumRB > 0 ? "RB" : sumRR > 0 ? "RR" : sumB > 0 ? "B" : "";
+
 				const payload = {
 					...editingItem,
 					nama: editingItem.nama.trim(),
@@ -8630,9 +8932,10 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 					subGrp: editingItem.subGrp || "",
 					no: editingItem.no || "",
 					satuan: editingItem.satuan || "Unit",
-					kondisi: editingItem.kondisi || "",
+					kondisi: domKondisi,
 					ket: editingItem.ket || "",
-					real: editingItem.real || {}
+					real: cleanReal,
+					realDetail: cleanDetail
 				};
 				if (editingItem._isNew && onAddItem) {
 					await onAddItem(payload);
@@ -8660,160 +8963,305 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 			}
 		};
 
-		// Helper render tabel matriks untuk sekumpulan item
-		const renderMatrixTable = (itemsSubset, showBidangCol) => {
+		// Helper render tabel matriks untuk sekumpulan item (Format Resmi KKP: Standar Minimal Vol/Satuan + Status Eksisting B/RR/RB/JML)
+		const renderMatrixTable = (itemsSubset, showBidangCol, isGroupMode = false) => {
+			const isSingleCampus = matrixSatdikIds.length === 1;
+			const singleSid = isSingleCampus ? matrixSatdikIds[0] : null;
+			const singleSatObj = singleSid ? satdikMap[singleSid] : null;
+			const singleSatLabel = singleSatObj?.shortName || singleSatObj?.name || singleSid || "Status Eksisting";
 			const showCampusCoverageCol = matrixSatdikIds.length > 1;
+
+			const allPrasarana = itemsSubset.length > 0 && itemsSubset.every((x) => x.sec === "A");
+			const allSarana = itemsSubset.length > 0 && itemsSubset.every((x) => x.sec === "B");
+			const jenisHeaderLabel = allPrasarana
+				? "Jenis Prasarana"
+				: allSarana
+					? "Jenis Sarana"
+					: "Jenis Prasarana / Sarana";
+
+			const totalColsCount = isSingleCampus
+				? (1 + (showBidangCol ? 1 : 0) + 1 + 2 + 4 + 1 + 1)
+				: (1 + (showBidangCol ? 1 : 0) + 1 + 2 + (showCampusCoverageCol ? 1 : 0) + matrixSatdikIds.length + 1 + 1);
+
+			const renderedRows = [];
+			let prevSubRoom = "";
+			let prevCatKey = "";
+
+			itemsSubset.forEach((it) => {
+				const sv = Number(it.stdVol) || 1;
+				const secBadge = it.sec === "A"
+					? "bg-sky-500/15 text-sky-400 border border-sky-500/30"
+					: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+
+				// Baris pemisah Sub-Ruang (a. Ruang ...) & Sub-Kategori (A. Perabot / B. Peralatan / C. Media Pembelajaran) pada mode Grup
+				if (isGroupMode && it.subGrp) {
+					const ctx = parseSubGroupContext(it.subGrp);
+					if (ctx.subRoom && ctx.subRoom !== prevSubRoom) {
+						prevSubRoom = ctx.subRoom;
+						prevCatKey = "";
+						renderedRows.push(
+							/* @__PURE__ */ React.createElement("tr", {
+								key: `subroom-${it.id}-${ctx.subRoom}`,
+								className: "std-subroom-row"
+							},
+								/* @__PURE__ */ React.createElement("td", { className: "px-3 py-2 text-center font-mono text-[10px] text-cyan-400" }, ""),
+								/* @__PURE__ */ React.createElement("td", {
+									colSpan: totalColsCount - 1,
+									className: "px-3 py-2 font-bold text-xs tracking-wide"
+								}, ctx.subRoom)
+							)
+						);
+					}
+					const catKey = `${ctx.subRoom}::${ctx.catCode}::${ctx.catTitle}`;
+					if (ctx.catTitle && catKey !== prevCatKey) {
+						prevCatKey = catKey;
+						renderedRows.push(
+							/* @__PURE__ */ React.createElement("tr", {
+								key: `subcat-${it.id}-${catKey}`,
+								className: "std-subcat-row"
+							},
+								/* @__PURE__ */ React.createElement("td", { className: "px-3 py-1.5 text-center font-mono font-bold text-[11px]" }, ctx.catCode || "•"),
+								/* @__PURE__ */ React.createElement("td", {
+									colSpan: totalColsCount - 1,
+									className: "px-3 py-1.5 font-bold text-[11px] uppercase tracking-wider"
+								}, ctx.catTitle)
+							)
+						);
+					}
+				}
+
+				let itemCampusesTotal = 0;
+				let itemCampusesFull = 0;
+				matrixSatdikIds.forEach((sid) => {
+					const hasCampus = (it.real && it.real[sid] !== undefined) || (it.realDetail && it.realDetail[sid] !== undefined);
+					if (hasCampus) {
+						itemCampusesTotal += 1;
+						if (getCampusConditionCounts(it, sid).jml >= sv) itemCampusesFull += 1;
+					}
+				});
+				const itemCovPct = itemCampusesTotal > 0 ? Math.round((itemCampusesFull / itemCampusesTotal) * 100) : 0;
+				const itemCovCls = itemCovPct >= 70
+					? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+					: itemCovPct >= 40
+						? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+						: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
+
+				const singleCounts = isSingleCampus && singleSid ? getCampusConditionCounts(it, singleSid) : null;
+				const isSingleEditable = isSingleCampus && singleSid && canEdit && (!lockedSatdik || lockedSatdik === singleSid);
+
+				const jmlCls = singleCounts
+					? (singleCounts.jml >= sv
+						? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+						: singleCounts.jml > 0
+							? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+							: "bg-rose-500/15 text-rose-400 border border-rose-500/30")
+					: "";
+
+				renderedRows.push(
+					/* @__PURE__ */ React.createElement("tr", { key: it.id, className: "hover:bg-slate-700/40 transition-colors" },
+						/* No. / Kode */
+						/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center font-mono text-[11px] text-slate-300 whitespace-nowrap" },
+							!isGroupMode && /* @__PURE__ */ React.createElement("span", { className: `inline-block px-1.5 py-0.5 rounded text-[10px] font-bold mr-1 ${secBadge}` }, it.sec),
+							it.no || "-"
+						),
+						/* Rumpun bila mode lintas bidang */
+						showBidangCol && /* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-[11px] font-semibold text-cyan-400 whitespace-nowrap" },
+							bidangMap[it.bidangId]?.nama || it.bidangId
+						),
+						/* Jenis Prasarana / Sarana */
+						/* @__PURE__ */ React.createElement("td", { className: "p-2.5" },
+							/* @__PURE__ */ React.createElement("div", { className: "font-semibold text-white leading-snug" }, formatReadableTitleCase(it.nama)),
+							(!isGroupMode && (it.grpName || it.subGrp)) && /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 mt-0.5" },
+								it.grpName && /* @__PURE__ */ React.createElement("span", { className: "font-mono text-slate-300" }, it.grpCode, " ", formatReadableTitleCase(it.grpName), it.subGrp ? " • " : ""),
+								it.subGrp && /* @__PURE__ */ React.createElement("span", null, formatReadableTitleCase(it.subGrp))
+							)
+						),
+						/* Standar Minimal: Vol */
+						/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap border-l border-slate-800/80" },
+							/* @__PURE__ */ React.createElement("span", { className: "font-mono font-bold text-white text-xs" }, fmtInt(sv))
+						),
+						/* Standar Minimal: Satuan */
+						/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap border-r border-slate-800/80 text-[11px] text-slate-300" },
+							it.satuan || "Unit"
+						),
+
+						/* MODE 1 KAMPUS: 4 SUB-KOLOM RESMI STATUS EKSISTING (B | RR | RB | JML) */
+						isSingleCampus && singleCounts ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+							/* B (Baik) */
+							/* @__PURE__ */ React.createElement("td", {
+								onClick: (e) => { if (isSingleEditable) { e.stopPropagation(); openEditItemModal(it, singleSid); } },
+								title: `Kondisi Baik (B): ${fmtInt(singleCounts.b)} ${it.satuan}${isSingleEditable ? " — Klik untuk ubah" : ""}`,
+								className: `p-2 text-center font-mono text-xs whitespace-nowrap ${isSingleEditable ? "cursor-pointer hover:bg-emerald-500/10" : ""}`
+							},
+								singleCounts.b > 0
+									? /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" }, fmtInt(singleCounts.b))
+									: /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, singleCounts.jml === 0 ? "0" : "—")
+							),
+							/* RR (Rusak Ringan) */
+							/* @__PURE__ */ React.createElement("td", {
+								onClick: (e) => { if (isSingleEditable) { e.stopPropagation(); openEditItemModal(it, singleSid); } },
+								title: `Kondisi Rusak Ringan (RR): ${fmtInt(singleCounts.rr)} ${it.satuan}${isSingleEditable ? " — Klik untuk ubah" : ""}`,
+								className: `p-2 text-center font-mono text-xs whitespace-nowrap ${isSingleEditable ? "cursor-pointer hover:bg-amber-500/10" : ""}`
+							},
+								singleCounts.rr > 0
+									? /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40" }, fmtInt(singleCounts.rr))
+									: /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+							),
+							/* RB (Rusak Berat) */
+							/* @__PURE__ */ React.createElement("td", {
+								onClick: (e) => { if (isSingleEditable) { e.stopPropagation(); openEditItemModal(it, singleSid); } },
+								title: `Kondisi Rusak Berat (RB): ${fmtInt(singleCounts.rb)} ${it.satuan}${isSingleEditable ? " — Klik untuk ubah" : ""}`,
+								className: `p-2 text-center font-mono text-xs whitespace-nowrap ${isSingleEditable ? "cursor-pointer hover:bg-rose-500/10" : ""}`
+							},
+								singleCounts.rb > 0
+									? /* @__PURE__ */ React.createElement("span", { className: "inline-flex items-center justify-center min-w-[28px] px-1.5 py-0.5 rounded font-bold bg-rose-500/15 text-rose-400 border border-rose-500/40" }, fmtInt(singleCounts.rb))
+									: /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+							),
+							/* JML (= B + RR + RB) */
+							/* @__PURE__ */ React.createElement("td", { className: "p-2 text-center whitespace-nowrap border-r border-slate-800/80" },
+								/* @__PURE__ */ React.createElement("button", {
+									type: "button",
+									onClick: (e) => {
+										e.stopPropagation();
+										if (isSingleEditable) openEditItemModal(it, singleSid);
+									},
+									className: `inline-flex items-center justify-center min-w-[38px] px-2 py-0.5 rounded font-mono font-bold text-[11px] ${jmlCls} ${isSingleEditable ? "hover:ring-2 hover:ring-cyan-400 hover:scale-105 cursor-pointer transition-transform" : "cursor-default"}`,
+									title: `Jumlah Eksisting (JML = B + RR + RB): ${fmtInt(singleCounts.jml)} dari standar ${fmtInt(sv)} ${it.satuan} (B:${singleCounts.b}, RR:${singleCounts.rr}, RB:${singleCounts.rb})${isSingleEditable ? " — Klik untuk mengedit" : ""}`
+								}, fmtInt(singleCounts.jml))
+							)
+						) : /* @__PURE__ */ React.createElement(React.Fragment, null,
+							/* MODE LINTAS KAMPUS: Cakupan Kampus + Kolom JML per Kampus dengan Rincian B/RR/RB */
+							showCampusCoverageCol && /* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap" },
+								/* @__PURE__ */ React.createElement("span", {
+									className: `inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono font-bold text-[10px] ${itemCovCls}`,
+									title: `${itemCampusesFull} dari ${itemCampusesTotal} kampus penyelenggara telah memenuhi standar minimal (${itemCovPct}%)`
+								}, `${itemCampusesFull}/${itemCampusesTotal} Kampus`)
+							),
+							matrixSatdikIds.map((sid) => {
+								const hasCell = (it.real && it.real[sid] !== undefined) || (it.realDetail && it.realDetail[sid] !== undefined);
+								if (!hasCell) {
+									return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2.5 text-center text-slate-500 font-mono" }, "—");
+								}
+								const det = getCampusConditionCounts(it, sid);
+								const rv = det.jml;
+								const cellCls = rv >= sv
+									? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+									: rv > 0
+										? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+										: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
+								const isEditableForUser = canEdit && (!lockedSatdik || lockedSatdik === sid);
+								return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2 text-center" },
+									/* @__PURE__ */ React.createElement("div", { className: "inline-flex flex-col items-center gap-0.5" },
+										/* @__PURE__ */ React.createElement("button", {
+											type: "button",
+											onClick: (e) => {
+												e.stopPropagation();
+												if (isEditableForUser) openEditItemModal(it, sid);
+											},
+											className: `inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded font-mono font-bold text-[11px] ${cellCls} ${isEditableForUser ? "hover:ring-2 hover:ring-cyan-400 hover:scale-105 cursor-pointer transition-transform" : "cursor-default"}`,
+											title: `${satdikMap[sid]?.shortName || sid} — JML: ${rv}/${sv} ${it.satuan} (B: ${det.b} • RR: ${det.rr} • RB: ${det.rb})${isEditableForUser ? " — Klik untuk mengedit B/RR/RB" : ""}`
+										}, fmtInt(rv)),
+										(det.rr > 0 || det.rb > 0) && /* @__PURE__ */ React.createElement("span", { className: "text-[9px] font-mono text-amber-300 whitespace-nowrap" },
+											[det.rr > 0 ? `RR:${det.rr}` : "", det.rb > 0 ? `RB:${det.rb}` : ""].filter(Boolean).join(" ")
+										)
+									)
+								);
+							})
+						),
+
+						/* Catatan / Deskripsi */
+						/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-[11px] text-slate-300" },
+							it.ket
+								? /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 leading-relaxed" }, it.ket)
+								: /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+						),
+						/* Kolom Aksi */
+						/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap", onClick: (e) => e.stopPropagation() },
+							/* @__PURE__ */ React.createElement(TableRowActions, {
+								canManage: canEdit || canDelete,
+								onEdit: canEdit ? (e) => { e.stopPropagation(); openEditItemModal(it, singleSid); } : null,
+								onDelete: canDelete ? (e) => { e.stopPropagation(); handleDeleteClick(it); } : null,
+								editTitle: `Ubah Item Standar: ${it.nama}`,
+								deleteTitle: `Hapus Item Standar: ${it.nama}`
+							})
+						)
+					)
+				);
+			});
+
 			return /* @__PURE__ */ React.createElement("div", null,
 				/* Panduan Baca Cepat Matriks untuk Pimpinan */
 				/* @__PURE__ */ React.createElement("div", { className: "std-exec-matrix-legend" },
 					/* @__PURE__ */ React.createElement("div", { className: "std-exec-legend-items" },
-						/* @__PURE__ */ React.createElement("span", { className: "font-bold" }, "Panduan Angka Kampus:"),
+						/* @__PURE__ */ React.createElement("span", { className: "font-bold" }, isSingleCampus ? "Panduan Status Eksisting:" : "Panduan Angka JML Kampus:"),
+						isSingleCampus && /* @__PURE__ */ React.createElement("span", { className: "std-exec-legend-chip" },
+							"B = Baik • RR = Rusak Ringan • RB = Rusak Berat • JML = B+RR+RB"
+						),
 						/* @__PURE__ */ React.createElement("span", { className: "std-exec-legend-chip std-exec-bd-good" },
 							/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-emerald-500 inline-block" }),
-							"Hijau = Memenuhi Standar"
+							"JML Hijau = Memenuhi Standar"
 						),
 						/* @__PURE__ */ React.createElement("span", { className: "std-exec-legend-chip std-exec-bd-warn" },
 							/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-amber-500 inline-block" }),
-							"Kuning = Tersedia tapi Kurang"
+							"JML Kuning = Tersedia tapi Kurang"
 						),
 						/* @__PURE__ */ React.createElement("span", { className: "std-exec-legend-chip std-exec-bd-crit" },
 							/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-rose-500 inline-block" }),
-							"Merah (0) = Belum Tersedia"
+							"JML Merah (0) = Belum Tersedia"
 						)
 					),
-					canEdit && /* @__PURE__ */ React.createElement("span", { className: "text-[11px] opacity-80" }, "Klik angka pada kolom kampus untuk memperbarui data")
+					/* @__PURE__ */ React.createElement("span", { className: "text-[11px] opacity-80" },
+						!isSingleCampus
+							? "Pilih 1 Satdik pada filter atas untuk memecah kolom B • RR • RB • JML"
+							: (canEdit ? "Klik angka B / RR / RB / JML untuk memperbarui kondisi" : "")
+					)
 				),
 				/* @__PURE__ */ React.createElement("div", { className: "overflow-x-auto" },
-					/* @__PURE__ */ React.createElement("table", { className: "w-full text-left text-xs border-collapse" },
+					/* @__PURE__ */ React.createElement("table", { className: "w-full text-left text-xs border-collapse std-official-table" },
 						/* @__PURE__ */ React.createElement("thead", null,
-							/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/90 text-slate-300 border-b border-slate-700/80 font-semibold uppercase tracking-wider text-[10px]" },
-								/* @__PURE__ */ React.createElement("th", { className: "p-3 w-16" }, "Kode"),
-								showBidangCol && /* @__PURE__ */ React.createElement("th", { className: "p-3" }, "Rumpun Prodi"),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3 min-w-[230px]" }, "Jenis Prasarana / Sarana Standar"),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap" }, "Vol. Standar"),
-								showCampusCoverageCol && /* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap" }, "Cakupan Kampus"),
-								matrixSatdikIds.map((sid) => {
+							/* BARIS HEADER 1 (GROUPED OFFICIAL HEADER) */
+							/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/95 text-slate-200 border-b border-slate-700/80 font-bold uppercase tracking-wider text-[10px]" },
+								/* @__PURE__ */ React.createElement("th", { rowSpan: 2, className: "p-2.5 text-center w-14 border-r border-slate-800/80 align-middle" }, "No."),
+								showBidangCol && /* @__PURE__ */ React.createElement("th", { rowSpan: 2, className: "p-2.5 border-r border-slate-800/80 align-middle" }, "Rumpun Prodi"),
+								/* @__PURE__ */ React.createElement("th", { rowSpan: 2, className: "p-2.5 min-w-[220px] border-r border-slate-800/80 align-middle" }, jenisHeaderLabel),
+								/* @__PURE__ */ React.createElement("th", { colSpan: 2, className: "px-3 py-2 text-center border-r border-b border-slate-700/80 whitespace-nowrap std-th-group-std" }, "Standar Minimal"),
+								isSingleCampus ? /* @__PURE__ */ React.createElement("th", {
+									colSpan: 4,
+									className: "px-3 py-2 text-center border-r border-b border-slate-700/80 whitespace-nowrap std-th-group-exist"
+								}, `Status Eksisting (${singleSatLabel})`) : /* @__PURE__ */ React.createElement(React.Fragment, null,
+									showCampusCoverageCol && /* @__PURE__ */ React.createElement("th", { rowSpan: 2, className: "p-2.5 text-center whitespace-nowrap border-r border-slate-800/80 align-middle" }, "Cakupan Kampus"),
+									/* @__PURE__ */ React.createElement("th", {
+										colSpan: matrixSatdikIds.length,
+										className: "px-3 py-2 text-center border-r border-b border-slate-700/80 whitespace-nowrap std-th-group-exist"
+									}, "Status Eksisting (JML = B + RR + RB)")
+								),
+								/* @__PURE__ */ React.createElement("th", { rowSpan: 2, className: "p-2.5 min-w-[175px] border-r border-slate-800/80 align-middle" }, "Catatan"),
+								/* @__PURE__ */ React.createElement("th", { rowSpan: 2, className: "p-2.5 text-center whitespace-nowrap w-24 align-middle" }, "Aksi")
+							),
+							/* BARIS HEADER 2 (SUB-COLUMNS: Vol, Satuan, B, RR, RB, JML / Kampus) */
+							/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/80 text-slate-300 border-b border-slate-700/90 font-bold uppercase tracking-wider text-[10px]" },
+								/* @__PURE__ */ React.createElement("th", { className: "px-2.5 py-1.5 text-center whitespace-nowrap border-r border-slate-800/70 w-14" }, "Vol"),
+								/* @__PURE__ */ React.createElement("th", { className: "px-2.5 py-1.5 text-center whitespace-nowrap border-r border-slate-700/80 w-16" }, "Satuan"),
+								isSingleCampus ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+									/* @__PURE__ */ React.createElement("th", { className: "px-2.5 py-1.5 text-center whitespace-nowrap border-r border-slate-800/70 w-14 text-emerald-400", title: "Kondisi Baik (B)" }, "B"),
+									/* @__PURE__ */ React.createElement("th", { className: "px-2.5 py-1.5 text-center whitespace-nowrap border-r border-slate-800/70 w-14 text-amber-400", title: "Kondisi Rusak Ringan (RR)" }, "RR"),
+									/* @__PURE__ */ React.createElement("th", { className: "px-2.5 py-1.5 text-center whitespace-nowrap border-r border-slate-800/70 w-14 text-rose-400", title: "Kondisi Rusak Berat (RB)" }, "RB"),
+									/* @__PURE__ */ React.createElement("th", { className: "px-2.5 py-1.5 text-center whitespace-nowrap border-r border-slate-700/80 w-16 text-cyan-400", title: "Jumlah Eksisting (= B + RR + RB)" }, "JML")
+								) : matrixSatdikIds.map((sid) => {
 									const sat = satdikMap[sid];
 									const shortLabel = sat?.shortName
 										? sat.shortName.replace("Politeknik KP ", "PKP ").replace("Politeknik ", "")
 										: sid;
 									return /* @__PURE__ */ React.createElement("th", {
 										key: sid,
-										className: "p-2.5 text-center whitespace-nowrap",
+										className: "px-2.5 py-1.5 text-center whitespace-nowrap border-r border-slate-800/70",
 										title: sat?.name || sid
 									}, shortLabel);
-								}),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3 min-w-[175px]" }, "Kondisi / Catatan Audit"),
-								/* @__PURE__ */ React.createElement("th", { className: "p-3 text-center whitespace-nowrap w-24" }, "Aksi")
+								})
 							)
 						),
 						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800" },
-							itemsSubset.map((it) => {
-								const sv = Number(it.stdVol) || 1;
-								const secBadge = it.sec === "A"
-									? "bg-sky-500/15 text-sky-400 border border-sky-500/30"
-									: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
-								const kondisiMap = {
-									B: { label: "Kondisi: Baik (B)", cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
-									Baik: { label: "Kondisi: Baik (B)", cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" },
-									RR: { label: "Rusak Ringan (RR)", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" },
-									"Rusak Ringan": { label: "Rusak Ringan (RR)", cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" },
-									RB: { label: "Rusak Berat (RB)", cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30" },
-									"Rusak Berat": { label: "Rusak Berat (RB)", cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30" }
-								};
-								const kondInfo = it.kondisi ? kondisiMap[it.kondisi] : null;
-
-								let itemCampusesTotal = 0;
-								let itemCampusesFull = 0;
-								matrixSatdikIds.forEach((sid) => {
-									if (it.real && it.real[sid] !== undefined) {
-										itemCampusesTotal += 1;
-										if ((Number(it.real[sid]) || 0) >= sv) itemCampusesFull += 1;
-									}
-								});
-								const itemCovPct = itemCampusesTotal > 0 ? Math.round((itemCampusesFull / itemCampusesTotal) * 100) : 0;
-								const itemCovCls = itemCovPct >= 70
-									? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-									: itemCovPct >= 40
-										? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-										: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
-
-								return /* @__PURE__ */ React.createElement("tr", { key: it.id, className: "hover:bg-slate-700/40 transition-colors" },
-									/* Kode */
-									/* @__PURE__ */ React.createElement("td", { className: "p-3 font-mono text-[10px] text-slate-400 whitespace-nowrap" },
-										/* @__PURE__ */ React.createElement("span", { className: `inline-block px-1.5 py-0.5 rounded font-bold mr-1 ${secBadge}` }, it.sec),
-										it.no || "-"
-									),
-									/* Rumpun bila mode lintas bidang */
-									showBidangCol && /* @__PURE__ */ React.createElement("td", { className: "p-3 text-[11px] font-semibold text-cyan-400 whitespace-nowrap" },
-										bidangMap[it.bidangId]?.nama || it.bidangId
-									),
-									/* Nama Item + Konteks Sub-ruang */
-									/* @__PURE__ */ React.createElement("td", { className: "p-3" },
-										/* @__PURE__ */ React.createElement("div", { className: "font-semibold text-white leading-snug" }, formatReadableTitleCase(it.nama)),
-										(showBidangCol || it.subGrp) && /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 mt-0.5" },
-											showBidangCol && /* @__PURE__ */ React.createElement("span", { className: "font-mono text-slate-300" }, it.grpCode, " ", formatReadableTitleCase(it.grpName), it.subGrp ? " • " : ""),
-											it.subGrp && /* @__PURE__ */ React.createElement("span", null, formatReadableTitleCase(it.subGrp))
-										)
-									),
-									/* Standar Minimal */
-									/* @__PURE__ */ React.createElement("td", { className: "p-3 text-center whitespace-nowrap" },
-										/* @__PURE__ */ React.createElement("span", { className: "font-mono font-bold text-white text-xs" }, fmtInt(sv)),
-										/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 ml-1" }, it.satuan)
-									),
-									/* Cakupan Kampus (Ringkasan Eksekutif per Item) */
-									showCampusCoverageCol && /* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap" },
-										/* @__PURE__ */ React.createElement("span", {
-											className: `inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono font-bold text-[10px] ${itemCovCls}`,
-											title: `${itemCampusesFull} dari ${itemCampusesTotal} kampus penyelenggara telah memenuhi standar minimal (${itemCovPct}%)`
-										}, `${itemCampusesFull}/${itemCampusesTotal} Kampus`)
-									),
-									/* Kolom Realisasi per Kampus */
-									matrixSatdikIds.map((sid) => {
-										const hasCell = it.real && it.real[sid] !== undefined;
-										if (!hasCell) {
-											return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2.5 text-center text-slate-500 font-mono" }, "—");
-										}
-										const rv = Number(it.real[sid]) || 0;
-										const cellCls = rv >= sv
-											? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-											: rv > 0
-												? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-												: "bg-rose-500/15 text-rose-400 border border-rose-500/30";
-										const isEditableForUser = canEdit && (!lockedSatdik || lockedSatdik === sid);
-										return /* @__PURE__ */ React.createElement("td", { key: sid, className: "p-2 text-center" },
-											/* @__PURE__ */ React.createElement("button", {
-												type: "button",
-												onClick: (e) => {
-													e.stopPropagation();
-													if (isEditableForUser) {
-														openEditItemModal(it, sid);
-													}
-												},
-												className: `inline-flex items-center justify-center min-w-[36px] px-2 py-0.5 rounded font-mono font-bold text-[11px] ${cellCls} ${isEditableForUser ? "hover:ring-2 hover:ring-cyan-400 hover:scale-105 cursor-pointer transition-transform" : "cursor-default"}`,
-												title: `${satdikMap[sid]?.shortName || sid}: ${rv >= sv ? `Terpenuhi (${rv}/${sv} ${it.satuan})` : rv > 0 ? `Kurang ${sv - rv} ${it.satuan} (${rv}/${sv})` : `Belum tersedia (0/${sv} ${it.satuan})`}${isEditableForUser ? " — Klik untuk mengedit" : ""}`
-											}, fmtInt(rv))
-										);
-									}),
-									/* Catatan / Kondisi */
-									/* @__PURE__ */ React.createElement("td", { className: "p-3 text-[11px] text-slate-300" },
-										kondInfo && /* @__PURE__ */ React.createElement("span", { className: `inline-block px-2 py-0.5 rounded text-[10px] font-bold mr-1.5 mb-1 ${kondInfo.cls}` }, kondInfo.label),
-										it.ket
-											? /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 leading-relaxed" }, it.ket)
-											: (!kondInfo && /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—"))
-									),
-									/* Kolom Aksi */
-									/* @__PURE__ */ React.createElement("td", { className: "p-2.5 text-center whitespace-nowrap", onClick: (e) => e.stopPropagation() },
-										/* @__PURE__ */ React.createElement(TableRowActions, {
-											canManage: canEdit || canDelete,
-											onEdit: canEdit ? (e) => { e.stopPropagation(); openEditItemModal(it); } : null,
-											onDelete: canDelete ? (e) => { e.stopPropagation(); handleDeleteClick(it); } : null,
-											editTitle: `Ubah Item Standar: ${it.nama}`,
-											deleteTitle: `Hapus Item Standar: ${it.nama}`
-										})
-									)
-								);
-							})
+							renderedRows
 						)
 					)
 				)
@@ -9331,7 +9779,9 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 											/* @__PURE__ */ React.createElement("span", { className: "std-exec-code-badge" }, grp.grpCode),
 											/* @__PURE__ */ React.createElement("span", {
 												className: `std-exec-sec-badge ${grp.sec === "A" ? "std-exec-sec-prasarana" : "std-exec-sec-sarana"}`
-											}, grp.sec === "A" ? "Prasarana • Ruang/Lab" : "Sarana • Alat Praktik"),
+											}, grp.sec === "A"
+												? "Prasarana • Ruang/Lab"
+												: (grp.subSec === "B.1" ? "Sarana Umum (B.1)" : grp.subSec === "B.2" ? "Sarana Khusus (B.2)" : "Sarana • Alat Praktik")),
 											catalogBidang === "ALL" && /* @__PURE__ */ React.createElement("span", {
 												className: "px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-900 text-cyan-300 border border-slate-700"
 											}, grp.bidangNama),
@@ -9396,12 +9846,12 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 							),
 							/* Tabel Matriks Rincian di Dalam Grup */
 							isOpen && /* @__PURE__ */ React.createElement("div", { className: "border-t border-slate-700/70 bg-slate-900/40" },
-								renderMatrixTable(grp.items, false)
+								renderMatrixTable(grp.items, false, true)
 							)
 						);
 					})
 				) : /* @__PURE__ */ React.createElement("div", null,
-					renderMatrixTable(paginatedFlatItems, catalogBidang === "ALL"),
+					renderMatrixTable(paginatedFlatItems, catalogBidang === "ALL", false),
 					/* @__PURE__ */ React.createElement(TablePaginationBar, {
 						currentPage,
 						totalPages,
@@ -9480,24 +9930,37 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 											const newBid = e.target.value;
 											const bObj = bidangMap[newBid] || {};
 											const nextReal = {};
-											(bObj.satdikIds || []).forEach((s) => { nextReal[s] = editingItem.real[s] ?? 0; });
-											setEditingItem((prev) => ({ ...prev, bidangId: newBid, real: nextReal }));
+											const nextDetail = {};
+											(bObj.satdikIds || []).forEach((s) => {
+												const prevDet = editingItem.realDetail?.[s] || { b: Number(editingItem.real?.[s]) || 0, rr: 0, rb: 0, jml: Number(editingItem.real?.[s]) || 0 };
+												nextReal[s] = prevDet.jml;
+												nextDetail[s] = prevDet;
+											});
+											setEditingItem((prev) => ({ ...prev, bidangId: newBid, real: nextReal, realDetail: nextDetail }));
 										},
 										className: "w-full py-2 px-3 bg-slate-800 text-white rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500 disabled:opacity-60"
 									},
 										rawBidang.map((b) => /* @__PURE__ */ React.createElement("option", { key: b.id, value: b.id }, b.nama))
 									)
 								),
-								/* Seksi Standar (A / B) */
+								/* Seksi Standar (A / B.1 / B.2) */
 								/* @__PURE__ */ React.createElement("div", { className: "space-y-1" },
 									/* @__PURE__ */ React.createElement("label", { className: "font-semibold text-slate-300 block" }, "Seksi Standar"),
 									/* @__PURE__ */ React.createElement("select", {
-										value: editingItem.sec || "A",
-										onChange: (e) => setEditingItem((prev) => ({ ...prev, sec: e.target.value, subSec: e.target.value })),
+										value: editingItem.sec === "A" ? "A" : (editingItem.subSec === "B.1" ? "B.1" : "B.2"),
+										onChange: (e) => {
+											const val = e.target.value;
+											setEditingItem((prev) => ({
+												...prev,
+												sec: val.startsWith("B") ? "B" : "A",
+												subSec: val
+											}));
+										},
 										className: "w-full py-2 px-3 bg-slate-800 text-white rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
 									},
-										/* @__PURE__ */ React.createElement("option", { value: "A" }, "PRASARANA"),
-										/* @__PURE__ */ React.createElement("option", { value: "B" }, "SARANA")
+										/* @__PURE__ */ React.createElement("option", { value: "A" }, "A. PRASARANA"),
+										/* @__PURE__ */ React.createElement("option", { value: "B.1" }, "B.1 SARANA UMUM"),
+										/* @__PURE__ */ React.createElement("option", { value: "B.2" }, "B.2 SARANA KHUSUS")
 									)
 								),
 								/* Kode Kelompok */
@@ -9524,12 +9987,12 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								),
 								/* Sub-Kelompok */
 								/* @__PURE__ */ React.createElement("div", { className: "space-y-1" },
-									/* @__PURE__ */ React.createElement("label", { className: "font-semibold text-slate-300 block" }, "Sub-Kelompok / Konteks"),
+									/* @__PURE__ */ React.createElement("label", { className: "font-semibold text-slate-300 block" }, "Sub-Ruang & Kategori"),
 									/* @__PURE__ */ React.createElement("input", {
 										type: "text",
 										value: editingItem.subGrp || "",
 										onChange: (e) => setEditingItem((prev) => ({ ...prev, subGrp: e.target.value })),
-										placeholder: "Contoh: Peralatan, Perabot, dll.",
+										placeholder: "Contoh: a. Ruang Praktik — B. Peralatan",
 										className: "w-full py-2 px-3 bg-slate-800 text-white placeholder-slate-500 rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
 									})
 								),
@@ -9540,7 +10003,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 										type: "text",
 										value: editingItem.no || "",
 										onChange: (e) => setEditingItem((prev) => ({ ...prev, no: e.target.value })),
-										placeholder: "Contoh: 1 atau a.",
+										placeholder: "Contoh: 1 atau 11a",
 										className: "w-full py-2 px-3 bg-slate-800 text-white placeholder-slate-500 rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
 									})
 								),
@@ -9567,38 +10030,25 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 										type: "text",
 										value: editingItem.satuan || "",
 										onChange: (e) => setEditingItem((prev) => ({ ...prev, satuan: e.target.value })),
-										placeholder: "Unit / Buah / Set / Paket / Ruang",
+										placeholder: "Unit / Buah / Set / Paket / Pasang",
 										className: "w-full py-2 px-3 bg-slate-800 text-white placeholder-slate-500 rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
 									})
 								),
-								/* Kondisi Audit */
-								/* @__PURE__ */ React.createElement("div", { className: "space-y-1" },
-									/* @__PURE__ */ React.createElement("label", { className: "font-semibold text-slate-300 block" }, "Kondisi Audit Fisik"),
-									/* @__PURE__ */ React.createElement("select", {
-										value: editingItem.kondisi || "B",
-										onChange: (e) => setEditingItem((prev) => ({ ...prev, kondisi: e.target.value })),
-										className: "w-full py-2 px-3 bg-slate-800 text-white rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500"
-									},
-										/* @__PURE__ */ React.createElement("option", { value: "B" }, "Baik (B)"),
-										/* @__PURE__ */ React.createElement("option", { value: "RR" }, "Rusak Ringan (RR)"),
-										/* @__PURE__ */ React.createElement("option", { value: "RB" }, "Rusak Berat (RB)")
-									)
-								),
 								/* Catatan Audit */
 								/* @__PURE__ */ React.createElement("div", { className: "sm:col-span-2 lg:col-span-3 space-y-1" },
-									/* @__PURE__ */ React.createElement("label", { className: "font-semibold text-slate-300 block" }, "Catatan Audit / Keterangan"),
+									/* @__PURE__ */ React.createElement("label", { className: "font-semibold text-slate-300 block" }, "Catatan / Deskripsi"),
 									/* @__PURE__ */ React.createElement("textarea", {
 										rows: "2",
 										value: editingItem.ket || "",
 										onChange: (e) => setEditingItem((prev) => ({ ...prev, ket: e.target.value })),
-										placeholder: "Catatan audit fasilitas, pemanfaatan alat, status pengadaan...",
+										placeholder: "Catatan ukuran ruang, penggabungan ruang, kondisi fisik...",
 										className: "w-full py-2 px-3 bg-slate-800 text-white placeholder-slate-500 rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500 text-xs resize-none"
 									})
 								)
 							)
 						),
 
-						/* Bagian 2: Ketersediaan Riil per Kampus Satdik */
+						/* Bagian 2: Status Eksisting (B | RR | RB | JML) per Kampus Satdik */
 						(() => {
 							const itemBidangObj = bidangMap[editingItem.bidangId] || {};
 							const targetSids = Array.isArray(itemBidangObj.satdikIds) && itemBidangObj.satdikIds.length > 0
@@ -9606,16 +10056,34 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								: matrixSatdikIds;
 							const sv = Number(editingItem.stdVol) || 1;
 
+							const updateCampusCond = (sid, field, rawValue) => {
+								const parsed = rawValue === "" ? "" : Math.max(0, Number(rawValue) || 0);
+								setEditingItem((prev) => {
+									const curDet = prev.realDetail?.[sid] || getCampusConditionCounts(prev, sid);
+									const nextDet = { ...curDet, [field]: parsed };
+									const numB = Math.max(0, Number(nextDet.b) || 0);
+									const numRR = Math.max(0, Number(nextDet.rr) || 0);
+									const numRB = Math.max(0, Number(nextDet.rb) || 0);
+									const jml = numB + numRR + numRB;
+									nextDet.jml = jml;
+									return {
+										...prev,
+										real: { ...(prev.real || {}), [sid]: jml },
+										realDetail: { ...(prev.realDetail || {}), [sid]: nextDet }
+									};
+								});
+							};
+
 							return /* @__PURE__ */ React.createElement("div", { className: "space-y-3 pt-2" },
 								/* Sub-Header Realisasi Kampus */
 								/* @__PURE__ */ React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700/80 pb-2" },
 									/* @__PURE__ */ React.createElement("div", null,
 										/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" },
 											/* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4 text-emerald-400" }),
-											/* @__PURE__ */ React.createElement("h4", { className: "text-xs font-bold uppercase tracking-wider text-emerald-400" }, "Ketersediaan Riil Kampus Satuan Pendidikan")
+											/* @__PURE__ */ React.createElement("h4", { className: "text-xs font-bold uppercase tracking-wider text-emerald-400" }, "Status Eksisting per Kampus (B • RR • RB • JML)")
 										),
 										/* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-400 mt-0.5" },
-											`Masukkan volume ketersediaan fisik pada ${targetSids.length} kampus penyelenggara rumpun prodi ini (Standar: ${sv} ${editingItem.satuan || "Unit"}).`
+											`Isi jumlah kondisi Baik (B), Rusak Ringan (RR), dan Rusak Berat (RB). JML (= B + RR + RB) dihitung otomatis terhadap Standar Minimal ${sv} ${editingItem.satuan || "Unit"}.`
 										)
 									),
 									/* Quick Action Buttons */
@@ -9624,45 +10092,50 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 											type: "button",
 											onClick: () => {
 												const nextReal = { ...(editingItem.real || {}) };
+												const nextDetail = { ...(editingItem.realDetail || {}) };
 												targetSids.forEach((sid) => {
 													if (!lockedSatdik || lockedSatdik === sid) {
 														nextReal[sid] = sv;
+														nextDetail[sid] = { b: sv, rr: 0, rb: 0, jml: sv };
 													}
 												});
-												setEditingItem((prev) => ({ ...prev, real: nextReal }));
+												setEditingItem((prev) => ({ ...prev, real: nextReal, realDetail: nextDetail }));
 											},
 											className: "px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-medium transition-colors"
-										}, `Set Sesuai Standar (${sv})`),
+										}, `Set B = Standar (${sv})`),
 										/* @__PURE__ */ React.createElement("button", {
 											type: "button",
 											onClick: () => {
 												const nextReal = { ...(editingItem.real || {}) };
+												const nextDetail = { ...(editingItem.realDetail || {}) };
 												targetSids.forEach((sid) => {
 													if (!lockedSatdik || lockedSatdik === sid) {
 														nextReal[sid] = 0;
+														nextDetail[sid] = { b: 0, rr: 0, rb: 0, jml: 0 };
 													}
 												});
-												setEditingItem((prev) => ({ ...prev, real: nextReal }));
+												setEditingItem((prev) => ({ ...prev, real: nextReal, realDetail: nextDetail }));
 											},
 											className: "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-medium transition-colors"
 										}, "Set 0 Semua")
 									)
 								),
-								/* Grid Card Realisasi Kampus */
-								/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" },
+								/* Grid Card Realisasi Kampus (B | RR | RB | JML) */
+								/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
 									targetSids.map((sid) => {
 										const sat = satdikMap[sid];
-										const val = editingItem.real && editingItem.real[sid] !== undefined
-											? editingItem.real[sid]
-											: 0;
-										const numVal = Number(val) || 0;
+										const curDet = editingItem.realDetail?.[sid] || getCampusConditionCounts(editingItem, sid);
+										const valB = curDet.b === "" ? "" : (Number(curDet.b) || 0);
+										const valRR = curDet.rr === "" ? "" : (Number(curDet.rr) || 0);
+										const valRB = curDet.rb === "" ? "" : (Number(curDet.rb) || 0);
+										const numJml = (Number(valB) || 0) + (Number(valRR) || 0) + (Number(valRB) || 0);
 										const isFocused = editingItem._focusSatdikId === sid;
 										const isLockedForOther = Boolean(lockedSatdik && lockedSatdik !== sid);
 
-										const badge = numVal >= sv
-											? { text: `Memenuhi (${numVal}/${sv})`, cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" }
-											: numVal > 0
-												? { text: `Kurang ${sv - numVal} (${numVal}/${sv})`, cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" }
+										const badge = numJml >= sv
+											? { text: `Memenuhi (${numJml}/${sv})`, cls: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30" }
+											: numJml > 0
+												? { text: `Kurang ${sv - numJml} (${numJml}/${sv})`, cls: "bg-amber-500/20 text-amber-300 border border-amber-500/30" }
 												: { text: "Belum Ada (0)", cls: "bg-rose-500/15 text-rose-400 border border-rose-500/30" };
 
 										return /* @__PURE__ */ React.createElement("div", {
@@ -9674,7 +10147,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 											} ${isLockedForOther ? "opacity-50" : ""}`
 										},
 											/* Info Kampus */
-											/* @__PURE__ */ React.createElement("div", { className: "flex items-start justify-between gap-1 mb-2" },
+											/* @__PURE__ */ React.createElement("div", { className: "flex items-start justify-between gap-1 mb-2.5" },
 												/* @__PURE__ */ React.createElement("div", { className: "min-w-0" },
 													/* @__PURE__ */ React.createElement("div", { className: "font-semibold text-white text-xs truncate" },
 														sat?.shortName || sat?.name || sid
@@ -9687,25 +10160,54 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 													className: `px-1.5 py-0.5 rounded text-[10px] font-bold border flex-shrink-0 ${badge.cls}`
 												}, badge.text)
 											),
-											/* Input Realisasi Kampus */
-											/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" },
-												/* @__PURE__ */ React.createElement("input", {
-													type: "number",
-													min: "0",
-													step: "any",
-													disabled: isLockedForOther,
-													value: val,
-													onChange: (e) => {
-														const v = e.target.value === "" ? "" : Number(e.target.value);
-														setEditingItem((prev) => ({
-															...prev,
-															real: { ...(prev.real || {}), [sid]: v }
-														}));
-													},
-													className: "w-full py-1.5 px-3 bg-slate-900 text-white rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500 font-mono font-bold text-xs disabled:opacity-50"
-												}),
-												/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-medium whitespace-nowrap" },
-													editingItem.satuan || "Unit"
+											/* 4 Kolom: B | RR | RB | JML */
+											/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-4 gap-2" },
+												/* B */
+												/* @__PURE__ */ React.createElement("div", null,
+													/* @__PURE__ */ React.createElement("label", { className: "block text-[10px] font-bold text-emerald-400 mb-1 text-center" }, "B (Baik)"),
+													/* @__PURE__ */ React.createElement("input", {
+														type: "number",
+														min: "0",
+														step: "any",
+														disabled: isLockedForOther,
+														value: valB,
+														onChange: (e) => updateCampusCond(sid, "b", e.target.value),
+														className: "w-full py-1.5 px-2 text-center bg-slate-900 text-white rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500 font-mono font-bold text-xs disabled:opacity-50"
+													})
+												),
+												/* RR */
+												/* @__PURE__ */ React.createElement("div", null,
+													/* @__PURE__ */ React.createElement("label", { className: "block text-[10px] font-bold text-amber-400 mb-1 text-center" }, "RR"),
+													/* @__PURE__ */ React.createElement("input", {
+														type: "number",
+														min: "0",
+														step: "any",
+														disabled: isLockedForOther,
+														value: valRR,
+														onChange: (e) => updateCampusCond(sid, "rr", e.target.value),
+														className: "w-full py-1.5 px-2 text-center bg-slate-900 text-white rounded-lg border border-slate-700 focus:outline-none focus:border-amber-500 font-mono font-bold text-xs disabled:opacity-50"
+													})
+												),
+												/* RB */
+												/* @__PURE__ */ React.createElement("div", null,
+													/* @__PURE__ */ React.createElement("label", { className: "block text-[10px] font-bold text-rose-400 mb-1 text-center" }, "RB"),
+													/* @__PURE__ */ React.createElement("input", {
+														type: "number",
+														min: "0",
+														step: "any",
+														disabled: isLockedForOther,
+														value: valRB,
+														onChange: (e) => updateCampusCond(sid, "rb", e.target.value),
+														className: "w-full py-1.5 px-2 text-center bg-slate-900 text-white rounded-lg border border-slate-700 focus:outline-none focus:border-rose-500 font-mono font-bold text-xs disabled:opacity-50"
+													})
+												),
+												/* JML Otomatis */
+												/* @__PURE__ */ React.createElement("div", null,
+													/* @__PURE__ */ React.createElement("label", { className: "block text-[10px] font-bold text-cyan-400 mb-1 text-center" }, "JML"),
+													/* @__PURE__ */ React.createElement("div", {
+														className: "w-full py-1.5 px-2 text-center bg-slate-950/90 text-cyan-300 rounded-lg border border-cyan-500/30 font-mono font-extrabold text-xs",
+														title: `Otomatis = B + RR + RB (${editingItem.satuan || "Unit"})`
+													}, fmtInt(numJml))
 												)
 											),
 											isLockedForOther && /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-500 mt-1 italic" },
@@ -19516,7 +20018,16 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 
 				bItems.forEach((it) => {
 					const sv = Number(it.stdVol) || 0;
-					const rv = it.real && it.real[sid] !== undefined ? Number(it.real[sid]) : 0;
+					let rv = 0;
+					const det = it.realDetail && typeof it.realDetail[sid] === "object" && it.realDetail[sid] !== null
+						? it.realDetail[sid]
+						: null;
+					if (det) {
+						// JML = B + RR + RB (Rusak Berat tetap dihitung memenuhi jumlah sesuai kebijakan KKP)
+						rv = (Math.max(0, Number(det.b) || 0)) + (Math.max(0, Number(det.rr) || 0)) + (Math.max(0, Number(det.rb) || 0));
+					} else if (it.real && it.real[sid] !== undefined) {
+						rv = Number(it.real[sid]) || 0;
+					}
 
 					std_vol_sum += sv;
 					real_vol_sum += rv;
@@ -19637,7 +20148,8 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 			setStandarData((prev) => {
 				const oldItem = (prev.items || []).find((it) => it.id === id);
 				const mergedReal = { ...(oldItem?.real || {}), ...(payload.real || {}) };
-				const updatedItem = result?.data || { ...(oldItem || {}), ...payload, real: mergedReal };
+				const mergedDetail = { ...(oldItem?.realDetail || {}), ...(payload.realDetail || {}) };
+				const updatedItem = result?.data || { ...(oldItem || {}), ...payload, real: mergedReal, realDetail: mergedDetail };
 				const nextItems = (prev.items || []).map((it) => it.id === id ? updatedItem : it);
 				let nextBidang = [...(prev.bidang || [])];
 				let nextRekap = [...(prev.rekap || [])];
@@ -19744,25 +20256,64 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 			return true;
 		};
 		// =========================================================================
-		// Batch Import Handler: Gedung Asrama + Tambak/Kolam + Standar Prodi + Tanah + Kapal + Gedung (Excel)
+		// Batch Import Handler: Smart Upsert Anti-Doubel untuk Seluruh 7 Menu (Excel)
 		// =========================================================================
 		const handleBulkImport = async ({ buildings: inBuildings = [], tambakUnits: inTambak = [], standarItems: inStandar = [], pembelajaranFacilities: inPemb = [], tanahParcels: inTanah = [], kapalVessels: inKapal = [], gedungItems: inGedung = [] }) => {
+			const normKey = (v) => String(v || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "");
+			const normSubKey = (v) => {
+				const s = String(v || "").trim();
+				if (!s || s === "-") return "";
+				return s.split(/\s*(?:—|--|•|\|)\s*/).map((seg, i) => {
+					let t = seg.trim();
+					if (i === 0) t = t.replace(/^[a-z]\.\s*/i, "");
+					t = t.replace(/^[abc]\.\s*/i, "");
+					if (t.toLowerCase() === "peralatan utama") t = "peralatan";
+					return normKey(t);
+				}).filter(Boolean).join("::");
+			};
+
+			const mergeListById = (prevList, upsertedList, prependNew = true) => {
+				const out = [...(prevList || [])];
+				const newRows = [];
+				(upsertedList || []).forEach((row) => {
+					const idx = out.findIndex((x) => x.id === row.id);
+					if (idx >= 0) out[idx] = { ...out[idx], ...row };
+					else newRows.push(row);
+				});
+				return prependNew ? [...newRows, ...out] : [...out, ...newRows];
+			};
+
+			// 1. Smart Upsert Sarpras Pembelajaran (Client-persisted module)
+			let pembCreated = 0;
+			let pembUpdated = 0;
 			if (inPemb.length > 0) {
+				const currentPemb = [...(pembelajaranData || [])];
 				for (const pf of inPemb) {
-					await handleAddPembelajaranFacility(pf);
-				}
-			}
-			if (inTambak.length > 0) {
-				for (const tb of inTambak) {
-					await handleAddTambakUnit(tb);
+					const pfNameNorm = normKey(pf.name || pf.nama);
+					const matched = currentPemb.find((x) =>
+						(pf.id && x.id === pf.id) ||
+						(x.satdikId === pf.satdikId && x.category === pf.category && normKey(x.name || x.nama) === pfNameNorm)
+					);
+					if (matched) {
+						await handleUpdatePembelajaranFacility(matched.id, { ...matched, ...pf });
+						const mIdx = currentPemb.findIndex((x) => x.id === matched.id);
+						if (mIdx >= 0) currentPemb[mIdx] = { ...matched, ...pf };
+						pembUpdated++;
+					} else {
+						const added = await handleAddPembelajaranFacility(pf);
+						currentPemb.push(added);
+						pembCreated++;
+					}
 				}
 			}
 
 			const totalImportedCount = inBuildings.length + inTambak.length + inStandar.length + inPemb.length + inTanah.length + inKapal.length + inGedung.length;
 
-			if (dbStatus.connected && typeof apiBulkImport === "function" && (inBuildings.length > 0 || inStandar.length > 0 || inTanah.length > 0 || inKapal.length > 0 || inGedung.length > 0)) {
+			// 2. Smart Upsert via Backend ACID Transaction (Asrama, Tambak, Standar, Tanah, Kapal, Gedung)
+			if (dbStatus.connected && typeof apiBulkImport === "function" && (inBuildings.length > 0 || inTambak.length > 0 || inStandar.length > 0 || inTanah.length > 0 || inKapal.length > 0 || inGedung.length > 0)) {
 				const res = await apiBulkImport({
 					buildings: inBuildings,
+					tambakUnits: inTambak,
 					standarItems: inStandar,
 					tanahParcels: inTanah,
 					kapalVessels: inKapal,
@@ -19771,7 +20322,7 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 
 				if ((Array.isArray(res.buildings) && res.buildings.length > 0) || (Array.isArray(res.asramaSummary) && res.asramaSummary.length > 0)) {
 					setAsramaData((prev) => {
-						const nextBuildings = [...(res.buildings || []), ...(prev.buildings || [])];
+						const nextBuildings = mergeListById(prev.buildings, res.buildings, true);
 						const nextSummary = [...(prev.summary || [])];
 						(res.asramaSummary || []).forEach((sRow) => {
 							const idx = nextSummary.findIndex((x) => x.satdikId === sRow.satdikId);
@@ -19782,9 +20333,22 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 					});
 				}
 
+				if ((Array.isArray(res.tambakUnits) && res.tambakUnits.length > 0) || (Array.isArray(res.tambakSummary) && res.tambakSummary.length > 0)) {
+					setTambakData((prev) => {
+						const nextUnits = mergeListById(prev.units, res.tambakUnits, true);
+						const nextSummary = [...(prev.summary || [])];
+						(res.tambakSummary || []).forEach((sRow) => {
+							const idx = nextSummary.findIndex((x) => x.satdikId === sRow.satdikId);
+							if (idx >= 0) nextSummary[idx] = sRow;
+							else nextSummary.push(sRow);
+						});
+						return { ...prev, units: nextUnits, summary: nextSummary };
+					});
+				}
+
 				if ((Array.isArray(res.standarItems) && res.standarItems.length > 0) || (Array.isArray(res.standarBidang) && res.standarBidang.length > 0)) {
 					setStandarData((prev) => {
-						const nextItems = [...(prev.items || []), ...(res.standarItems || [])];
+						const nextItems = mergeListById(prev.items, res.standarItems, false);
 						const nextBidang = [...(prev.bidang || [])];
 						const nextRekap = [...(prev.rekap || [])];
 						(res.standarBidang || []).forEach((bRow) => {
@@ -19802,33 +20366,30 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 
 				if (Array.isArray(res.tanahParcels) && res.tanahParcels.length > 0) {
 					setTanahData((prev) => {
-						const next = [...res.tanahParcels, ...(prev || [])];
-						if (window.SARPRAS_TANAH?.saveAll) {
-							window.SARPRAS_TANAH.saveAll(next);
-						}
+						const next = mergeListById(prev, res.tanahParcels, true);
+						if (window.SARPRAS_TANAH?.saveAll) window.SARPRAS_TANAH.saveAll(next);
 						return next;
 					});
 				}
 
 				if (Array.isArray(res.kapalVessels) && res.kapalVessels.length > 0) {
 					setKapalData((prev) => {
-						const next = [...res.kapalVessels, ...(prev || [])];
-						if (window.SARPRAS_KAPAL?.saveAll) {
-							window.SARPRAS_KAPAL.saveAll(next);
-						}
+						const next = mergeListById(prev, res.kapalVessels, true);
+						if (window.SARPRAS_KAPAL?.saveAll) window.SARPRAS_KAPAL.saveAll(next);
 						return next;
 					});
 				}
 
 				if (Array.isArray(res.gedungItems) && res.gedungItems.length > 0) {
 					setGedungData((prev) => {
-						const next = [...res.gedungItems, ...(prev || [])];
-						if (window.SARPRAS_GEDUNG?.saveAll) {
-							window.SARPRAS_GEDUNG.saveAll(next);
-						}
+						const next = mergeListById(prev, res.gedungItems, true);
+						if (window.SARPRAS_GEDUNG?.saveAll) window.SARPRAS_GEDUNG.saveAll(next);
 						return next;
 					});
 				}
+
+				const totalCreated = (Number(res.counts?.created ?? res.stats?.created) || 0) + pembCreated;
+				const totalUpdated = (Number(res.counts?.updated ?? res.stats?.updated) || 0) + pembUpdated;
 
 				await logDatabaseActivity({
 					actionType: "INPUT",
@@ -19836,10 +20397,12 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 					module: "bulk_import",
 					tableName: "multi_table",
 					recordId: "IMP-" + Date.now(),
-					recordName: `Batch Import Excel (${totalImportedCount} Baris Data)`,
+					recordName: `Import Excel Smart Upsert (${totalCreated} Baru, ${totalUpdated} Diperbarui)`,
 					satdikId: "ALL",
-					summary: `Batch Import Excel ke database: ${inBuildings.length} Asrama, ${inTambak.length} Tambak, ${inStandar.length} Standar, ${inTanah.length} Tanah, ${inKapal.length} Kapal, ${inGedung.length} Gedung.`,
+					summary: `Import Excel Anti-Doubel: ${totalCreated} data baru & ${totalUpdated} data diperbarui (${inBuildings.length} Asrama, ${inTambak.length} Tambak, ${inPemb.length} Pembelajaran, ${inStandar.length} Standar, ${inTanah.length} Tanah, ${inKapal.length} Kapal, ${inGedung.length} Gedung).`,
 					payload: {
+						created: totalCreated,
+						updated: totalUpdated,
 						buildingsCount: inBuildings.length,
 						tambakCount: inTambak.length,
 						standarCount: inStandar.length,
@@ -19851,108 +20414,183 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 					}
 				});
 
-				// Muat ulang otomatis seluruh dataset dari server agar tampilan langsung ter-update
 				await refreshAllData();
 
 				return {
 					...res,
 					counts: {
 						...(res.counts || {}),
-						tambakUnits: inTambak.length,
+						created: totalCreated,
+						updated: totalUpdated,
+						tambakUnits: (res.tambakUnits || []).length || inTambak.length,
 						pembelajaranFacilities: inPemb.length,
 						tanahParcels: (res.tanahParcels || []).length || inTanah.length,
 						kapalVessels: (res.kapalVessels || []).length || inKapal.length,
 						gedungItems: (res.gedungItems || []).length || inGedung.length,
-						total: (res.counts?.total || 0) + inTambak.length + inPemb.length
+						total: (res.counts?.total || 0) + inPemb.length
 					}
 				};
 			}
 
-			// Fallback Mode Offline (Local State)
+			// 3. Fallback Mode Offline (Smart Upsert Anti-Doubel Local State untuk Seluruh 7 Menu)
 			const nowTs = Date.now();
+			let localCreated = pembCreated;
+			let localUpdated = pembUpdated;
+
+			if (inTambak.length > 0) {
+				setTambakData((prev) => {
+					const nextUnits = [...(prev.units || [])];
+					const affectedSids = new Set();
+					inTambak.forEach((tb, idx) => {
+						const satObj = SATDIK_LIST.find((s) => s.id === tb.satdikId);
+						const eIdx = nextUnits.findIndex((x) => (tb.id && x.id === tb.id) || (x.satdikId === tb.satdikId && normKey(x.nama) === normKey(tb.nama)));
+						if (eIdx >= 0) {
+							nextUnits[eIdx] = { ...nextUnits[eIdx], ...tb, luasM2: Number(tb.luasM2) || 0, jumlahKincir: Number(tb.jumlahKincir) || 0 };
+							localUpdated++;
+						} else {
+							nextUnits.unshift({
+								id: tb.id || ("TBK-IMP-" + (nowTs + idx).toString().slice(-5)),
+								namaSatdik: satObj?.name || tb.satdikId,
+								jenjang: satObj?.type || "Politeknik",
+								...tb,
+								luasM2: Number(tb.luasM2) || 0,
+								jumlahKincir: Number(tb.jumlahKincir) || 0
+							});
+							localCreated++;
+						}
+						if (tb.satdikId) affectedSids.add(tb.satdikId);
+					});
+					const nextSummary = [...(prev.summary || [])];
+					affectedSids.forEach((sid) => {
+						const updatedSum = recomputeLocalTambakSummary(nextUnits, nextSummary, sid);
+						const sIdx = nextSummary.findIndex((s) => s.satdikId === sid);
+						if (sIdx >= 0) nextSummary[sIdx] = updatedSum;
+						else nextSummary.push(updatedSum);
+					});
+					return { ...prev, units: nextUnits, summary: nextSummary };
+				});
+			}
 
 			if (inGedung.length > 0) {
-				const localGedung = inGedung.map((gi, idx) => {
-					const satObj = SATDIK_LIST.find((s) => s.id === gi.satdikId);
-					return {
-						id: gi.id || ("GDG-" + Date.now() + "-" + (idx + 1) + "-" + Math.random().toString(36).substr(2, 4).toUpperCase()),
-						satdikName: satObj?.name || gi.satdikName || gi.satdikId,
-						satdikShortName: satObj?.shortName || satObj?.name || gi.satdikId,
-						...gi,
-						jumlah: Math.max(1, Number(gi.jumlah) || 1),
-						jumlahLantai: Math.max(1, Number(gi.jumlahLantai) || 1),
-						luasM2: Math.max(0, Number(gi.luasM2) || 0)
-					};
-				});
 				setGedungData((prev) => {
-					const next = [...(prev || []), ...localGedung];
-					if (window.SARPRAS_GEDUNG?.saveAll) {
-						window.SARPRAS_GEDUNG.saveAll(next);
-					}
+					const next = [...(prev || [])];
+					inGedung.forEach((gi, idx) => {
+						const satObj = SATDIK_LIST.find((s) => s.id === gi.satdikId);
+						const eIdx = next.findIndex((x) =>
+							(gi.id && x.id === gi.id) ||
+							(x.satdikId === gi.satdikId && normKey(x.namaGedung) === normKey(gi.namaGedung) && (normKey(x.kampus) === normKey(gi.kampus) || !normKey(gi.kampus) || normKey(gi.kampus) === "kampusutama"))
+						);
+						const formatted = {
+							satdikName: satObj?.name || gi.satdikName || gi.satdikId,
+							satdikShortName: satObj?.shortName || satObj?.name || gi.satdikId,
+							...gi,
+							jumlah: Math.max(1, Number(gi.jumlah) || 1),
+							jumlahLantai: Math.max(0, Number(gi.jumlahLantai) || 0),
+							luasM2: Math.max(0, Number(gi.luasM2) || 0)
+						};
+						if (eIdx >= 0) {
+							next[eIdx] = { ...next[eIdx], ...formatted };
+							localUpdated++;
+						} else {
+							next.unshift({ id: gi.id || ("GDG-IMP-" + (nowTs + idx).toString().slice(-5)), ...formatted });
+							localCreated++;
+						}
+					});
+					if (window.SARPRAS_GEDUNG?.saveAll) window.SARPRAS_GEDUNG.saveAll(next);
 					return next;
 				});
 			}
 
 			if (inKapal.length > 0) {
-				const localVessels = inKapal.map((kv, idx) => {
-					const satObj = SATDIK_LIST.find((s) => s.id === kv.satdikId);
-					return {
-						id: kv.id || ("KPL-" + Date.now() + "-" + (idx + 1) + "-" + Math.random().toString(36).substr(2, 4).toUpperCase()),
-						satdikName: satObj?.name || kv.satdikName || kv.satdikId,
-						satdikShortName: satObj?.shortName || satObj?.name || kv.satdikId,
-						...kv,
-						tahunPerolehan: Number(kv.tahunPerolehan) || new Date().getFullYear(),
-						tonageGt: Number(kv.tonageGt) || 0,
-						panjangKapal: Number(kv.panjangKapal) || 0,
-						kapasitasBbm: Number(kv.kapasitasBbm) || 0,
-						jumlahAbk: Number(kv.jumlahAbk) || 0
-					};
-				});
 				setKapalData((prev) => {
-					const next = [...(prev || []), ...localVessels];
-					if (window.SARPRAS_KAPAL?.saveAll) {
-						window.SARPRAS_KAPAL.saveAll(next);
-					}
+					const next = [...(prev || [])];
+					inKapal.forEach((kv, idx) => {
+						const satObj = SATDIK_LIST.find((s) => s.id === kv.satdikId);
+						const eIdx = next.findIndex((x) => (kv.id && x.id === kv.id) || (x.satdikId === kv.satdikId && normKey(x.namaKapal) === normKey(kv.namaKapal)));
+						const formatted = {
+							satdikName: satObj?.name || kv.satdikName || kv.satdikId,
+							satdikShortName: satObj?.shortName || satObj?.name || kv.satdikId,
+							...kv,
+							tahunPerolehan: Number(kv.tahunPerolehan) || new Date().getFullYear(),
+							tonageGt: Number(kv.tonageGt) || 0,
+							panjangKapal: Number(kv.panjangKapal) || 0,
+							kapasitasBbm: Number(kv.kapasitasBbm) || 0,
+							jumlahAbk: Number(kv.jumlahAbk) || 0
+						};
+						if (eIdx >= 0) {
+							next[eIdx] = { ...next[eIdx], ...formatted };
+							localUpdated++;
+						} else {
+							next.unshift({ id: kv.id || ("KPL-IMP-" + (nowTs + idx).toString().slice(-5)), ...formatted });
+							localCreated++;
+						}
+					});
+					if (window.SARPRAS_KAPAL?.saveAll) window.SARPRAS_KAPAL.saveAll(next);
 					return next;
 				});
 			}
 
 			if (inTanah.length > 0) {
-				const localParcels = inTanah.map((tp, idx) => {
-					const satObj = SATDIK_LIST.find((s) => s.id === tp.satdikId);
-					return {
-						id: tp.id || ("TNH-" + Date.now() + "-" + (idx + 1) + "-" + Math.random().toString(36).substr(2, 4).toUpperCase()),
-						satdikName: satObj?.name || tp.satdikName || tp.satdikId,
-						satdikShortName: satObj?.shortName || satObj?.name || tp.satdikId,
-						...tp,
-						luasM2: Number(tp.luasM2) || 0,
-						luasHa: Number(((Number(tp.luasM2) || 0) / 10000).toFixed(2)),
-						nup: Number(tp.nup) || (idx + 1),
-						tahunPerolehan: Number(tp.tahunPerolehan) || new Date().getFullYear()
-					};
-				});
 				setTanahData((prev) => {
-					const next = [...(prev || []), ...localParcels];
-					if (window.SARPRAS_TANAH?.saveAll) {
-						window.SARPRAS_TANAH.saveAll(next);
-					}
+					const next = [...(prev || [])];
+					inTanah.forEach((tp, idx) => {
+						const satObj = SATDIK_LIST.find((s) => s.id === tp.satdikId);
+						const cert = tp.noSertifikat && tp.noSertifikat !== "-" ? normKey(tp.noSertifikat) : "";
+						const eIdx = next.findIndex((x) => {
+							if (tp.id && x.id === tp.id) return true;
+							if (x.satdikId !== tp.satdikId) return false;
+							const xCert = x.noSertifikat && x.noSertifikat !== "-" ? normKey(x.noSertifikat) : "";
+							if (cert && xCert) return cert === xCert;
+							return !cert && !xCert && normKey(x.namaBidang) === normKey(tp.namaBidang);
+						});
+						const formatted = {
+							satdikName: satObj?.name || tp.satdikName || tp.satdikId,
+							satdikShortName: satObj?.shortName || satObj?.name || tp.satdikId,
+							...tp,
+							luasM2: Number(tp.luasM2) || 0,
+							luasHa: Number(((Number(tp.luasM2) || 0) / 10000).toFixed(2)),
+							nup: Number(tp.nup) || (idx + 1),
+							tahunPerolehan: Number(tp.tahunPerolehan) || new Date().getFullYear()
+						};
+						if (eIdx >= 0) {
+							next[eIdx] = { ...next[eIdx], ...formatted };
+							localUpdated++;
+						} else {
+							next.unshift({ id: tp.id || ("TNH-IMP-" + (nowTs + idx).toString().slice(-5)), ...formatted });
+							localCreated++;
+						}
+					});
+					if (window.SARPRAS_TANAH?.saveAll) window.SARPRAS_TANAH.saveAll(next);
 					return next;
 				});
 			}
 
 			if (inBuildings.length > 0) {
-				const localBuildings = inBuildings.map((b, idx) => ({
-					id: b.id || ("ASR-IMP-" + (nowTs + idx).toString().slice(-5)),
-					...b,
-					jumlahKamar: Number(b.jumlahKamar) || 0,
-					luasM2: Number(b.luasM2) || 0,
-					kapasitas: Number(b.kapasitas) || 0,
-					status: b.status || "Digunakan"
-				}));
 				setAsramaData((prev) => {
-					const nextBuildings = [...localBuildings, ...(prev.buildings || [])];
+					const nextBuildings = [...(prev.buildings || [])];
+					const affectedSids = new Set();
+					inBuildings.forEach((b, idx) => {
+						const eIdx = nextBuildings.findIndex((x) =>
+							(b.id && x.id === b.id) ||
+							(x.satdikId === b.satdikId && normKey(x.nama) === normKey(b.nama) && (normKey(x.kampus) === normKey(b.kampus) || !normKey(b.kampus) || normKey(b.kampus) === "kampusutama"))
+						);
+						const formatted = {
+							...b,
+							jumlahKamar: Number(b.jumlahKamar) || 0,
+							luasM2: Number(b.luasM2) || 0,
+							kapasitas: Number(b.kapasitas) || 0,
+							status: b.status || "Digunakan"
+						};
+						if (eIdx >= 0) {
+							nextBuildings[eIdx] = { ...nextBuildings[eIdx], ...formatted };
+							localUpdated++;
+						} else {
+							nextBuildings.unshift({ id: b.id || ("ASR-IMP-" + (nowTs + idx).toString().slice(-5)), ...formatted });
+							localCreated++;
+						}
+						if (b.satdikId) affectedSids.add(b.satdikId);
+					});
 					const nextSummary = [...(prev.summary || [])];
-					const affectedSids = new Set(localBuildings.map((b) => b.satdikId));
 					affectedSids.forEach((sid) => {
 						const bList = nextBuildings.filter((b) => b.satdikId === sid);
 						const sumRow = nextSummary.find((s) => s.satdikId === sid) || { satdikId: sid };
@@ -19975,14 +20613,60 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 			}
 
 			if (inStandar.length > 0) {
-				const localStandar = inStandar.map((st, idx) => ({
-					id: st.id || ("STD-IMP-" + (nowTs + idx).toString().slice(-5)),
-					...st
-				}));
-				setStandarData((prev) => ({
-					...prev,
-					items: [...(prev.items || []), ...localStandar]
-				}));
+				setStandarData((prev) => {
+					const nextItems = [...(prev.items || [])];
+					let nextBidang = [...(prev.bidang || [])];
+					let nextRekap = [...(prev.rekap || [])];
+					const affectedBids = new Set();
+
+					inStandar.forEach((st, idx) => {
+						const nNama = normKey(st.nama);
+						const nGrp = normKey(st.grpCode);
+						const nSub = normSubKey(st.subGrp);
+						let eIdx = nextItems.findIndex((x) =>
+							(st.id && x.id === st.id) ||
+							(x.bidangId === st.bidangId && x.sec === st.sec && normKey(x.grpCode) === nGrp && normSubKey(x.subGrp) === nSub && normKey(x.nama) === nNama && (!st.no || !x.no || normKey(x.no) === normKey(st.no)))
+						);
+						if (eIdx < 0 && !nSub) {
+							eIdx = nextItems.findIndex((x) => x.bidangId === st.bidangId && x.sec === st.sec && normKey(x.grpCode) === nGrp && normKey(x.nama) === nNama);
+						}
+						if (eIdx >= 0) {
+							const oldIt = nextItems[eIdx];
+							nextItems[eIdx] = {
+								...oldIt,
+								...st,
+								id: oldIt.id,
+								subGrp: st.subGrp || oldIt.subGrp,
+								ket: st.ket || oldIt.ket,
+								real: { ...(oldIt.real || {}), ...(st.real || {}) },
+								realDetail: { ...(oldIt.realDetail || {}), ...(st.realDetail || {}) }
+							};
+							localUpdated++;
+						} else {
+							nextItems.push({ id: st.id || ("STD-IMP-" + (nowTs + idx).toString().slice(-5)), ...st });
+							localCreated++;
+						}
+						if (st.bidangId) {
+							affectedBids.add(st.bidangId);
+							const extraSids = Object.keys(st.real || {});
+							if (extraSids.length > 0) {
+								nextBidang = nextBidang.map((b) => {
+									if (b.id !== st.bidangId) return b;
+									const mergedSids = Array.from(new Set([...(b.satdikIds || []), ...extraSids]));
+									return { ...b, satdikIds: mergedSids };
+								});
+							}
+						}
+					});
+
+					affectedBids.forEach((bid) => {
+						const recomputed = recomputeLocalStandarRekap(nextItems, nextBidang, nextRekap, bid);
+						nextBidang = recomputed.bidangList;
+						nextRekap = recomputed.rekapList;
+					});
+
+					return { ...prev, items: nextItems, bidang: nextBidang, rekap: nextRekap };
+				});
 			}
 
 			await logDatabaseActivity({
@@ -19991,10 +20675,12 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 				module: "bulk_import",
 				tableName: "multi_table",
 				recordId: "IMP-" + nowTs,
-				recordName: `Batch Import Excel (${totalImportedCount} Baris Data)`,
+				recordName: `Import Excel Smart Upsert (${localCreated} Baru, ${localUpdated} Diperbarui)`,
 				satdikId: "ALL",
-				summary: `Batch Import Excel: ${inBuildings.length} Asrama, ${inTambak.length} Tambak, ${inStandar.length} Standar, ${inTanah.length} Tanah, ${inKapal.length} Kapal, ${inGedung.length} Gedung.`,
+				summary: `Import Excel Anti-Doubel: ${localCreated} data baru & ${localUpdated} data diperbarui (${inBuildings.length} Asrama, ${inTambak.length} Tambak, ${inPemb.length} Pembelajaran, ${inStandar.length} Standar, ${inTanah.length} Tanah, ${inKapal.length} Kapal, ${inGedung.length} Gedung).`,
 				payload: {
+					created: localCreated,
+					updated: localUpdated,
 					buildingsCount: inBuildings.length,
 					tambakCount: inTambak.length,
 					standarCount: inStandar.length,
@@ -20013,6 +20699,8 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 			return {
 				success: true,
 				counts: {
+					created: localCreated,
+					updated: localUpdated,
 					buildings: inBuildings.length,
 					tambakUnits: inTambak.length,
 					pembelajaranFacilities: inPemb.length,
@@ -20763,7 +21451,7 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 					throw new Error("ID data tidak ditemukan pada catatan log ini.");
 				}
 				const restorePayload = mod === "standar"
-					? { ...rawBefore, kondisi: rawBefore.kondisi ?? "", ket: rawBefore.ket ?? "", real: rawBefore.real || {} }
+					? { ...rawBefore, kondisi: rawBefore.kondisi ?? "", ket: rawBefore.ket ?? "", real: rawBefore.real || {}, realDetail: rawBefore.realDetail || {} }
 					: rawBefore;
 				const existsNow = hasRecord(mod, targetId);
 
@@ -21169,7 +21857,16 @@ const AdminAuditLogView = window.__AdminAuditLogView;
 			initialType: addModalInitialType,
 			standarBidangList: standarData?.bidang || [],
 			satdikList: SATDIK_LIST,
-			currentUser
+			currentUser,
+			existingDatasets: {
+				asramaData,
+				tambakData,
+				pembelajaranData,
+				standarData,
+				tanahData,
+				kapalData,
+				gedungData
+			}
 		}), /* @__PURE__ */ React.createElement(UserProfileModal, {
 			user: currentUser,
 			isOpen: isProfileModalOpen,

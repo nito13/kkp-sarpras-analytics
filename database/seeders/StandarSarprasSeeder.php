@@ -77,6 +77,9 @@ class StandarSarprasSeeder extends Seeder
                 $rows = [];
                 foreach ($chunk as $it) {
                     $globalOrder++;
+                    $storedReal = !empty($it['realDetail']) && is_array($it['realDetail'])
+                        ? $it['realDetail']
+                        : ($it['real'] ?? []);
                     $rows[] = [
                         'id' => $it['id'],
                         'bidang_id' => $it['bidangId'],
@@ -89,7 +92,7 @@ class StandarSarprasSeeder extends Seeder
                         'nama' => $it['nama'],
                         'std_vol' => $it['stdVol'] ?? 1,
                         'satuan' => $it['satuan'] ?? 'Unit',
-                        'realisasi_json' => json_encode($it['real'] ?? [], JSON_UNESCAPED_UNICODE),
+                        'realisasi_json' => json_encode($storedReal, JSON_UNESCAPED_UNICODE),
                         'kondisi' => $it['kondisi'] ?? null,
                         'keterangan' => $it['ket'] ?? null,
                         'sort_order' => $globalOrder,
