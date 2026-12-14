@@ -8911,6 +8911,12 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 				if (det.ket) initKetMap[sid] = det.ket;
 			});
 
+			const bidangSids = Array.isArray(bObj.satdikIds) && bObj.satdikIds.length > 0
+				? bObj.satdikIds
+				: Array.from(allSids);
+			const explicitSid = focusSatdikId || lockedSatdik || (selectedSatdik !== "ALL" ? selectedSatdik : null);
+			const initActiveSid = explicitSid || bidangSids[0] || "";
+
 			setEditingItem({
 				id: item.id,
 				bidangId: item.bidangId,
@@ -8927,7 +8933,9 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 				ketMap: initKetMap,
 				real: initReal,
 				realDetail: initRealDetail,
-				_focusSatdikId: focusSatdikId,
+				_focusSatdikId: explicitSid,
+				_activeSatdikId: initActiveSid,
+				_lockedToSingleView: Boolean(explicitSid),
 				_isNew: false
 			});
 		};
@@ -8935,12 +8943,15 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 		const openAddItemModal = () => {
 			const curBidang = catalogBidang !== "ALL" ? catalogBidang : (availableBidang[0]?.id || "penangkapan_ikan");
 			const bObj = bidangMap[curBidang] || {};
+			const bidangSids = Array.isArray(bObj.satdikIds) ? bObj.satdikIds : [];
 			const initialReal = {};
 			const initialRealDetail = {};
-			(bObj.satdikIds || []).forEach((sid) => {
+			bidangSids.forEach((sid) => {
 				initialReal[sid] = 0;
 				initialRealDetail[sid] = { b: 0, rr: 0, rb: 0, jml: 0, ket: "" };
 			});
+			const explicitSid = lockedSatdik || ((selectedSatdik !== "ALL" && bidangSids.includes(selectedSatdik)) ? selectedSatdik : null);
+			const initActiveSid = explicitSid || bidangSids[0] || "";
 			const initSec = secFilter !== "ALL" ? secFilter : "A";
 			setEditingItem({
 				id: "",
@@ -8958,7 +8969,9 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 				ketMap: {},
 				real: initialReal,
 				realDetail: initialRealDetail,
-				_focusSatdikId: null,
+				_focusSatdikId: explicitSid,
+				_activeSatdikId: initActiveSid,
+				_lockedToSingleView: Boolean(explicitSid),
 				_isNew: true
 			});
 		};
@@ -10021,7 +10034,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 								/* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-400 truncate" },
 									editingItem._isNew
 										? "Pencatatan item kurikulum standar prodi baru"
-										: `${editingItem.id} • ${bidangMap[editingItem.bidangId]?.nama || editingItem.bidangId} • ${editingItem.grpName || ""}`
+										: `${editingItem.id} • ${bidangMap[editingItem.bidangId]?.nama || editingItem.bidangId}${editingItem._activeSatdikId ? ` • Kampus: ${satdikMap[editingItem._activeSatdikId]?.shortName || editingItem._activeSatdikId}` : ""}`
 								)
 							)
 						),
@@ -10067,12 +10080,15 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 											const bObj = bidangMap[newBid] || {};
 											const nextReal = {};
 											const nextDetail = {};
-											(bObj.satdikIds || []).forEach((s) => {
-												const prevDet = editingItem.realDetail?.[s] || { b: Number(editingItem.real?.[s]) || 0, rr: 0, rb: 0, jml: Number(editingItem.real?.[s]) || 0 };
+											const nextSids = Array.isArray(bObj.satdikIds) ? bObj.satdikIds : [];
+											nextSids.forEach((s) => {
+												const prevDet = editingItem.realDetail?.[s] || { b: Number(editingItem.real?.[s]) || 0, rr: 0, rb: 0, jml: Number(editingItem.real?.[s]) || 0, ket: "" };
 												nextReal[s] = prevDet.jml;
 												nextDetail[s] = prevDet;
 											});
-											setEditingItem((prev) => ({ ...prev, bidangId: newBid, real: nextReal, realDetail: nextDetail }));
+											const nextActiveSid = lockedSatdik
+												|| ((editingItem._activeSatdikId && nextSids.includes(editingItem._activeSatdikId)) ? editingItem._activeSatdikId : (nextSids[0] || ""));
+											setEditingItem((prev) => ({ ...prev, bidangId: newBid, real: nextReal, realDetail: nextDetail, _activeSatdikId: nextActiveSid }));
 										},
 										className: "w-full py-2 px-3 bg-slate-800 text-white rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500 disabled:opacity-60"
 									},
@@ -10184,12 +10200,20 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 							)
 						),
 
-						/* Bagian 2: Status Eksisting (B | RR | RB | JML) & Catatan per Kampus Satdik */
+						/* Bagian 2: Status Eksisting (B | RR | RB | JML) & Catatan Khusus Kampus yang Sedang Diedit */
 						(() => {
 							const itemBidangObj = bidangMap[editingItem.bidangId] || {};
-							const targetSids = Array.isArray(itemBidangObj.satdikIds) && itemBidangObj.satdikIds.length > 0
+							const allTargetSids = Array.isArray(itemBidangObj.satdikIds) && itemBidangObj.satdikIds.length > 0
 								? itemBidangObj.satdikIds
 								: matrixSatdikIds;
+							const activeSid = lockedSatdik
+								|| (editingItem._activeSatdikId && allTargetSids.includes(editingItem._activeSatdikId)
+									? editingItem._activeSatdikId
+									: (editingItem._focusSatdikId || allTargetSids[0] || ""));
+							const visibleSids = activeSid ? [activeSid] : allTargetSids.slice(0, 1);
+							const activeSatObj = activeSid ? satdikMap[activeSid] : null;
+							const activeSatLabel = activeSatObj?.shortName || activeSatObj?.name || activeSid || "Kampus";
+							const showCampusPicker = !lockedSatdik && !editingItem._lockedToSingleView && allTargetSids.length > 1;
 							const sv = Number(editingItem.stdVol) || 1;
 
 							const updateCampusCond = (sid, field, rawValue) => {
@@ -10223,25 +10247,37 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 							};
 
 							return /* @__PURE__ */ React.createElement("div", { className: "space-y-3 pt-2" },
-								/* Sub-Header Realisasi Kampus */
+								/* Sub-Header Realisasi Kampus yang Sedang Diedit */
 								/* @__PURE__ */ React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700/80 pb-2" },
 									/* @__PURE__ */ React.createElement("div", null,
-										/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" },
+										/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2" },
 											/* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4 text-emerald-400" }),
-											/* @__PURE__ */ React.createElement("h4", { className: "text-xs font-bold uppercase tracking-wider text-emerald-400" }, "Status Eksisting & Catatan per Politeknik / Satdik")
+											/* @__PURE__ */ React.createElement("h4", { className: "text-xs font-bold uppercase tracking-wider text-emerald-400" },
+												`Status Eksisting & Catatan — ${activeSatLabel}`
+											)
 										),
 										/* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-400 mt-0.5" },
-											`Setiap kampus memiliki angka kondisi (B • RR • RB • JML) dan kolom catatan mandiri terhadap Standar Minimal ${sv} ${editingItem.satuan || "Unit"}.`
+											`Perubahan kondisi (B • RR • RB • JML) dan catatan di bawah ini hanya berlaku untuk ${activeSatLabel} (Standar Minimal: ${sv} ${editingItem.satuan || "Unit"}).`
 										)
 									),
-									/* Quick Action Buttons */
-									/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5 flex-shrink-0 text-[11px]" },
+									/* Pilih Kampus (hanya muncul bila dibuka dari tombol Ubah pada mode Semua Satdik) + Quick Action */
+									/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-1.5 flex-shrink-0 text-[11px]" },
+										showCampusPicker && /* @__PURE__ */ React.createElement("select", {
+											value: activeSid,
+											onChange: (e) => setEditingItem((prev) => ({ ...prev, _activeSatdikId: e.target.value })),
+											className: "py-1 px-2.5 rounded-lg bg-slate-800 text-cyan-300 border border-cyan-500/40 font-semibold focus:outline-none focus:border-cyan-400"
+										},
+											allTargetSids.map((sid) => {
+												const s = satdikMap[sid];
+												return /* @__PURE__ */ React.createElement("option", { key: sid, value: sid }, s?.shortName || s?.name || sid);
+											})
+										),
 										/* @__PURE__ */ React.createElement("button", {
 											type: "button",
 											onClick: () => {
 												const nextReal = { ...(editingItem.real || {}) };
 												const nextDetail = { ...(editingItem.realDetail || {}) };
-												targetSids.forEach((sid) => {
+												visibleSids.forEach((sid) => {
 													if (!lockedSatdik || lockedSatdik === sid) {
 														const prevKet = nextDetail[sid]?.ket || editingItem.ketMap?.[sid] || "";
 														nextReal[sid] = sv;
@@ -10257,7 +10293,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 											onClick: () => {
 												const nextReal = { ...(editingItem.real || {}) };
 												const nextDetail = { ...(editingItem.realDetail || {}) };
-												targetSids.forEach((sid) => {
+												visibleSids.forEach((sid) => {
 													if (!lockedSatdik || lockedSatdik === sid) {
 														const prevKet = nextDetail[sid]?.ket || editingItem.ketMap?.[sid] || "";
 														nextReal[sid] = 0;
@@ -10267,12 +10303,12 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 												setEditingItem((prev) => ({ ...prev, real: nextReal, realDetail: nextDetail }));
 											},
 											className: "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-medium transition-colors"
-										}, "Set 0 Semua")
+										}, "Reset 0")
 									)
 								),
-								/* Grid Card Realisasi Kampus (B | RR | RB | JML) */
-								/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-3" },
-									targetSids.map((sid) => {
+								/* Card Tunggal Realisasi Kampus yang Sedang Diedit */
+								/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 gap-3" },
+									visibleSids.map((sid) => {
 										const sat = satdikMap[sid];
 										const curDet = editingItem.realDetail?.[sid] || getCampusConditionCounts(editingItem, sid);
 										const valB = curDet.b === "" ? "" : (Number(curDet.b) || 0);
