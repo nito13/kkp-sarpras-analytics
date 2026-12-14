@@ -493,10 +493,40 @@ class BulkImportController extends Controller
                     $existingReal = ($matched && !empty($matched->realisasi_json))
                         ? (json_decode($matched->realisasi_json, true) ?: [])
                         : [];
+
+                    // Petakan kolom Catatan pada baris Excel ke Politeknik/Satdik target (tidak menimpa kampus lain)
+                    $inRowKet = !empty($st['ket'] ?? ($st['keterangan'] ?? null))
+                        ? trim((string) ($st['ket'] ?? $st['keterangan']))
+                        : '';
+                    $targetImportSids = [];
+                    if (!empty($st['realDetail']) && is_array($st['realDetail'])) {
+                        $targetImportSids = array_keys($st['realDetail']);
+                    } elseif (!empty($st['real']) && is_array($st['real'])) {
+                        $targetImportSids = array_keys($st['real']);
+                    } elseif (!empty($st['realSatdikId'] ?? ($st['satdikId'] ?? ''))) {
+                        $targetImportSids = [trim((string) ($st['realSatdikId'] ?? $st['satdikId']))];
+                    }
+
+                    $stForMerge = $st;
+                    $globalKetForNew = null;
+                    if ($inRowKet !== '') {
+                        if (count($targetImportSids) === 1) {
+                            $onlySid = (string) $targetImportSids[0];
+                            $stForMerge['ketMap'] = array_merge(
+                                is_array($st['ketMap'] ?? null) ? $st['ketMap'] : [],
+                                [$onlySid => $inRowKet]
+                            );
+                        } elseif (empty($targetImportSids)) {
+                            $globalKetForNew = $inRowKet;
+                        }
+                    }
+
                     $mergedReal = $this->standarService->mergeRealisasiFromInput(
-                        $st,
+                        $stForMerge,
                         $existingReal,
-                        $rawKondisi ?? $matched?->kondisi
+                        $rawKondisi ?? $matched?->kondisi,
+                        $ignoredChanged,
+                        true
                     );
                     $finalKondisi = $this->standarService->deriveDominantKondisi($mergedReal, $rawKondisi ?? $matched?->kondisi);
 
@@ -505,10 +535,6 @@ class BulkImportController extends Controller
                             $bidangExtraSatdiks[$bidangId][$rkSid] = true;
                         }
                     }
-
-                    $inKet = !empty($st['ket'] ?? ($st['keterangan'] ?? null))
-                        ? trim((string) ($st['ket'] ?? $st['keterangan']))
-                        : null;
 
                     if ($matched) {
                         $upd = [
@@ -526,8 +552,8 @@ class BulkImportController extends Controller
                         if ($itemNo !== '') {
                             $upd['item_no'] = $itemNo;
                         }
-                        if ($inKet !== null) {
-                            $upd['keterangan'] = $inKet;
+                        if ($globalKetForNew !== null) {
+                            $upd['keterangan'] = $globalKetForNew;
                         }
                         $matched->update($upd);
                         $saved = $matched->fresh();
@@ -555,7 +581,7 @@ class BulkImportController extends Controller
                             'satuan' => $satuan,
                             'realisasi_json' => json_encode($mergedReal, JSON_UNESCAPED_UNICODE),
                             'kondisi' => $finalKondisi,
-                            'keterangan' => $inKet,
+                            'keterangan' => $globalKetForNew,
                             'sort_order' => $nextOrder,
                         ])->fresh();
                         $standarItemsCache[$bidangId][] = $saved;

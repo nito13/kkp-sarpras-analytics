@@ -299,6 +299,52 @@ class SarprasApiTest extends TestCase
             $this->assertSame($stdImpId, $imp2->json('standarItems.0.id'));
             $this->assertSame(9, $imp2->json('standarItems.0.real.akkp-wakatobi'));
             $this->assertSame($gdgId, $imp2->json('gedungItems.0.id'));
+
+            // Verifikasi Catatan per Politeknik/Satdik terpisah (tidak saling menimpa antar kampus)
+            $multiNoteItem = $this->postJson('/api/standar-sarpras', [
+                'bidangId' => 'permesinan_kapal',
+                'sec' => 'A',
+                'grpCode' => 'A.99',
+                'grpName' => 'BENGKEL UJI CATATAN SATDIK',
+                'nama' => 'Mesin Uji Catatan Terpisah Antar Politeknik',
+                'stdVol' => 2,
+                'satuan' => 'Unit',
+                'realDetail' => [
+                    'poltek-aup' => ['b' => 2, 'rr' => 0, 'rb' => 0, 'ket' => 'Catatan khusus Poltek AUP Jakarta'],
+                    'poltek-kp-bitung' => ['b' => 1, 'rr' => 1, 'rb' => 0, 'ket' => 'Catatan khusus PKP Bitung'],
+                ],
+            ]);
+            $multiNoteItem->assertStatus(201);
+            $multiNoteId = $multiNoteItem->json('data.id');
+            try {
+                $this->assertSame('Catatan khusus Poltek AUP Jakarta', $multiNoteItem->json('data.ketMap.poltek-aup'));
+                $this->assertSame('Catatan khusus PKP Bitung', $multiNoteItem->json('data.ketMap.poltek-kp-bitung'));
+
+                // Import pembaruan dari PKP Kupang tidak boleh menghapus catatan Poltek AUP maupun PKP Bitung
+                $impKupang = $this->postJson('/api/bulk-import', [
+                    'standarItems' => [[
+                        'id' => $multiNoteId,
+                        'bidangId' => 'permesinan_kapal',
+                        'sec' => 'A',
+                        'grpCode' => 'A.99',
+                        'grpName' => 'BENGKEL UJI CATATAN SATDIK',
+                        'nama' => 'Mesin Uji Catatan Terpisah Antar Politeknik',
+                        'stdVol' => 2,
+                        'satuan' => 'Unit',
+                        'realDetail' => ['poltek-kp-kupang' => ['b' => 1, 'rr' => 0, 'rb' => 1]],
+                        'ket' => 'Catatan khusus PKP Kupang',
+                    ]],
+                ]);
+                $impKupang->assertStatus(200);
+                $this->assertSame('Catatan khusus Poltek AUP Jakarta', $impKupang->json('standarItems.0.ketMap.poltek-aup'));
+                $this->assertSame('Catatan khusus PKP Bitung', $impKupang->json('standarItems.0.ketMap.poltek-kp-bitung'));
+                $this->assertSame('Catatan khusus PKP Kupang', $impKupang->json('standarItems.0.ketMap.poltek-kp-kupang'));
+                $this->assertSame('', (string) $impKupang->json('standarItems.0.ket'));
+            } finally {
+                if ($multiNoteId) {
+                    $this->deleteJson('/api/standar-sarpras?id=' . $multiNoteId);
+                }
+            }
         } finally {
             if ($asrId) {
                 $this->deleteJson('/api/asrama?id=' . $asrId);

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 
 class StandarSarprasService
 {
-    public const DATASET_SYNC_KEY = 'standar_ksv_wakatobi_20261210_v1';
+    public const DATASET_SYNC_KEY = 'standar_per_satdik_ket_20261214_v1';
     private static bool $syncChecked = false;
 
     public function formatNumber($v): int|float
@@ -22,8 +22,8 @@ class StandarSarprasService
     }
 
     /**
-     * Normalisasi entri realisasi 1 kampus menjadi rincian kondisi {b, rr, rb, jml}.
-     * Kompatibel penuh dengan format angka lama (mis. 15) maupun objek {b, rr, rb, jml}.
+     * Normalisasi entri realisasi 1 kampus menjadi rincian kondisi {b, rr, rb, jml} + catatan kampus opsional {ket}.
+     * Kompatibel penuh dengan format angka lama (mis. 15) maupun objek {b, rr, rb, jml, ket}.
      */
     public function normalizeCampusBreakdown(mixed $entry, ?string $fallbackKondisi = null): array
     {
@@ -37,21 +37,31 @@ class StandarSarprasService
                 || array_key_exists('rb', $entry)
                 || array_key_exists('RB', $entry);
 
+            $ket = trim((string) ($entry['ket'] ?? ($entry['keterangan'] ?? '')));
+
+            if (!$hasExplicitBreakdown && isset($entry['jml'])) {
+                $base = $this->normalizeCampusBreakdown((float) $entry['jml'], $kond);
+                if ($ket !== '') {
+                    $base['ket'] = $ket;
+                }
+                return $base;
+            }
+
             $b = max(0.0, (float) ($entry['b'] ?? ($entry['B'] ?? 0)));
             $rr = max(0.0, (float) ($entry['rr'] ?? ($entry['RR'] ?? 0)));
             $rb = max(0.0, (float) ($entry['rb'] ?? ($entry['RB'] ?? 0)));
             $sum = $b + $rr + $rb;
 
-            if (!$hasExplicitBreakdown && isset($entry['jml'])) {
-                return $this->normalizeCampusBreakdown((float) $entry['jml'], $kond);
-            }
-
-            return [
+            $out = [
                 'b' => $this->formatNumber($b),
                 'rr' => $this->formatNumber($rr),
                 'rb' => $this->formatNumber($rb),
                 'jml' => $this->formatNumber($sum),
             ];
+            if ($ket !== '') {
+                $out['ket'] = $ket;
+            }
+            return $out;
         }
 
         $rawJml = max(0.0, (float) $entry);
@@ -69,10 +79,16 @@ class StandarSarprasService
     }
 
     /**
-     * Gabungkan input payload (realDetail / real / realB-RR-RB / realVol) ke peta realisasi_json.
+     * Gabungkan input payload (realDetail / ketMap / real / realB-RR-RB / realVol) ke peta realisasi_json
+     * sekaligus menjaga catatan per Politeknik/Satdik (ket) agar tidak saling menimpa antar kampus.
      */
-    public function mergeRealisasiFromInput(array $input, array $existingRawMap = [], ?string $fallbackKondisi = null, ?bool &$changed = null): array
-    {
+    public function mergeRealisasiFromInput(
+        array $input,
+        array $existingRawMap = [],
+        ?string $fallbackKondisi = null,
+        ?bool &$changed = null,
+        bool $preserveExistingKetWhenBlank = false
+    ): array {
         $changed = false;
         $normalized = [];
         foreach ($existingRawMap as $sid => $val) {
@@ -86,7 +102,25 @@ class StandarSarprasService
                 if ($sid === '') {
                     continue;
                 }
-                $normalized[(string) $sid] = $this->normalizeCampusBreakdown($det, $fallbackKondisi);
+                $key = (string) $sid;
+                $prevKet = $normalized[$key]['ket'] ?? '';
+                $nextDet = $this->normalizeCampusBreakdown($det, $fallbackKondisi);
+
+                $hasExplicitKetKey = is_array($det) && (array_key_exists('ket', $det) || array_key_exists('keterangan', $det));
+                if ($hasExplicitKetKey) {
+                    $inKet = trim((string) ($det['ket'] ?? ($det['keterangan'] ?? '')));
+                    if ($inKet !== '') {
+                        $nextDet['ket'] = $inKet;
+                    } elseif ($preserveExistingKetWhenBlank && $prevKet !== '') {
+                        $nextDet['ket'] = $prevKet;
+                    } else {
+                        unset($nextDet['ket']);
+                    }
+                } elseif ($prevKet !== '') {
+                    $nextDet['ket'] = $prevKet;
+                }
+
+                $normalized[$key] = $nextDet;
                 $changed = true;
             }
         } elseif (isset($input['real']) && is_array($input['real'])) {
@@ -95,15 +129,44 @@ class StandarSarprasService
                     continue;
                 }
                 $key = (string) $sid;
+                $prevKet = $normalized[$key]['ket'] ?? '';
                 if (is_array($val)) {
-                    $normalized[$key] = $this->normalizeCampusBreakdown($val, $fallbackKondisi);
+                    $nextDet = $this->normalizeCampusBreakdown($val, $fallbackKondisi);
+                    if (empty($nextDet['ket']) && $prevKet !== '' && !array_key_exists('ket', $val)) {
+                        $nextDet['ket'] = $prevKet;
+                    }
+                    $normalized[$key] = $nextDet;
                 } else {
                     $numVal = $this->formatNumber(max(0.0, (float) $val));
                     if (isset($normalized[$key]) && (float) $normalized[$key]['jml'] === (float) $numVal) {
-                        // Pertahankan rincian B/RR/RB yang sudah tersimpan jika total JML sama
+                        // Pertahankan rincian B/RR/RB & catatan kampus yang sudah tersimpan jika total JML sama
                     } else {
-                        $normalized[$key] = $this->normalizeCampusBreakdown($numVal, $fallbackKondisi);
+                        $nextDet = $this->normalizeCampusBreakdown($numVal, $fallbackKondisi);
+                        if ($prevKet !== '') {
+                            $nextDet['ket'] = $prevKet;
+                        }
+                        $normalized[$key] = $nextDet;
                     }
+                }
+                $changed = true;
+            }
+        }
+
+        // Dukungan ketMap eksplisit: ['poltek-kp-bitung' => 'Catatan Bitung', ...]
+        if (isset($input['ketMap']) && is_array($input['ketMap'])) {
+            foreach ($input['ketMap'] as $sid => $noteVal) {
+                if ($sid === '') {
+                    continue;
+                }
+                $key = (string) $sid;
+                if (!isset($normalized[$key])) {
+                    $normalized[$key] = ['b' => 0, 'rr' => 0, 'rb' => 0, 'jml' => 0];
+                }
+                $cleanNote = trim((string) ($noteVal ?? ''));
+                if ($cleanNote !== '') {
+                    $normalized[$key]['ket'] = $cleanNote;
+                } elseif (!$preserveExistingKetWhenBlank) {
+                    unset($normalized[$key]['ket']);
                 }
                 $changed = true;
             }
@@ -111,17 +174,39 @@ class StandarSarprasService
 
         $singleSid = trim((string) ($input['realSatdikId'] ?? ($input['satdikId'] ?? '')));
         if ($singleSid !== '' && !isset($input['realDetail']) && !isset($input['real'])) {
+            $prevKet = $normalized[$singleSid]['ket'] ?? '';
             if (isset($input['realB']) || isset($input['realRR']) || isset($input['realRB'])) {
-                $normalized[$singleSid] = $this->normalizeCampusBreakdown([
+                $nextDet = $this->normalizeCampusBreakdown([
                     'b' => $input['realB'] ?? 0,
                     'rr' => $input['realRR'] ?? 0,
                     'rb' => $input['realRB'] ?? 0,
                 ], $fallbackKondisi);
+                if ($prevKet !== '') {
+                    $nextDet['ket'] = $prevKet;
+                }
+                $normalized[$singleSid] = $nextDet;
                 $changed = true;
             } elseif (isset($input['realVol']) && $input['realVol'] !== '') {
-                $normalized[$singleSid] = $this->normalizeCampusBreakdown((float) $input['realVol'], $fallbackKondisi);
+                $nextDet = $this->normalizeCampusBreakdown((float) $input['realVol'], $fallbackKondisi);
+                if ($prevKet !== '') {
+                    $nextDet['ket'] = $prevKet;
+                }
+                $normalized[$singleSid] = $nextDet;
                 $changed = true;
             }
+        }
+
+        if ($singleSid !== '' && array_key_exists('realKet', $input)) {
+            if (!isset($normalized[$singleSid])) {
+                $normalized[$singleSid] = ['b' => 0, 'rr' => 0, 'rb' => 0, 'jml' => 0];
+            }
+            $rk = trim((string) ($input['realKet'] ?? ''));
+            if ($rk !== '') {
+                $normalized[$singleSid]['ket'] = $rk;
+            } elseif (!$preserveExistingKetWhenBlank) {
+                unset($normalized[$singleSid]['ket']);
+            }
+            $changed = true;
         }
 
         return $normalized;
@@ -168,11 +253,30 @@ class StandarSarprasService
         $rawMap = !empty($r->realisasi_json) ? (json_decode($r->realisasi_json, true) ?: []) : [];
         $realTotals = [];
         $realDetail = [];
+        $ketMap = [];
 
         foreach ($rawMap as $sid => $entry) {
             $det = $this->normalizeCampusBreakdown($entry, $r->kondisi);
-            $realTotals[(string) $sid] = $det['jml'];
-            $realDetail[(string) $sid] = $det;
+            $sKey = (string) $sid;
+            $realTotals[$sKey] = $det['jml'];
+            $realDetail[$sKey] = $det;
+            if (!empty($det['ket'])) {
+                $ketMap[$sKey] = $det['ket'];
+            }
+        }
+
+        $globalKet = !empty($r->keterangan) ? trim((string) $r->keterangan) : '';
+        if ($globalKet !== '' && empty($ketMap)) {
+            if (count($realTotals) === 1) {
+                $onlySid = (string) array_key_first($realTotals);
+                $realDetail[$onlySid]['ket'] = $globalKet;
+                $ketMap[$onlySid] = $globalKet;
+                $globalKet = '';
+            } elseif (preg_match('/\b(MP AUP|Poltek AUP)\b/i', $globalKet) && isset($realDetail['poltek-aup'])) {
+                $realDetail['poltek-aup']['ket'] = $globalKet;
+                $ketMap['poltek-aup'] = $globalKet;
+                $globalKet = '';
+            }
         }
 
         $obj = [
@@ -189,13 +293,14 @@ class StandarSarprasService
             'satuan' => $r->satuan ?? 'Unit',
             'real' => $realTotals,
             'realDetail' => $realDetail,
+            'ketMap' => $ketMap,
         ];
 
         if (!empty($r->kondisi)) {
             $obj['kondisi'] = $r->kondisi;
         }
-        if (!empty($r->keterangan)) {
-            $obj['ket'] = $r->keterangan;
+        if ($globalKet !== '') {
+            $obj['ket'] = $globalKet;
         }
 
         return $obj;
@@ -522,6 +627,42 @@ class StandarSarprasService
                             'real_vol_sum' => $rk['realVolSum'] ?? 0,
                         ]
                     );
+                }
+
+                // Migrasi catatan spesifik kampus lama (mis. Sarpras Prodi MP AUP / Pasca AUP) dari kolom global ke realisasi_json[satdikId].ket
+                $legacyNoteRows = DB::table('standar_item')
+                    ->whereNotNull('keterangan')
+                    ->where('keterangan', '!=', '')
+                    ->where('bidang_id', '!=', $targetBidangId)
+                    ->get();
+
+                foreach ($legacyNoteRows as $lRow) {
+                    $rawReal = !empty($lRow->realisasi_json) ? (json_decode($lRow->realisasi_json, true) ?: []) : [];
+                    $noteText = trim((string) $lRow->keterangan);
+                    if ($noteText === '' || empty($rawReal)) {
+                        continue;
+                    }
+                    $assignSid = null;
+                    if (count($rawReal) === 1) {
+                        $assignSid = (string) array_key_first($rawReal);
+                    } elseif (preg_match('/\b(MP AUP|Poltek AUP)\b/i', $noteText) && array_key_exists('poltek-aup', $rawReal)) {
+                        $assignSid = 'poltek-aup';
+                    }
+                    if ($assignSid !== null) {
+                        $normMap = [];
+                        foreach ($rawReal as $rkSid => $rkEntry) {
+                            $normMap[(string) $rkSid] = $this->normalizeCampusBreakdown($rkEntry, $lRow->kondisi);
+                        }
+                        if (empty($normMap[$assignSid]['ket'])) {
+                            $normMap[$assignSid]['ket'] = $noteText;
+                        }
+                        DB::table('standar_item')
+                            ->where('id', $lRow->id)
+                            ->update([
+                                'realisasi_json' => json_encode($normMap, JSON_UNESCAPED_UNICODE),
+                                'keterangan' => null,
+                            ]);
+                    }
                 }
 
                 DB::table('system_settings')->updateOrInsert(
