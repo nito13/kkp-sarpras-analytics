@@ -42,7 +42,7 @@
     <script src="{{ asset('assets/vendor/leaflet.js') }}"></script>
     <script src="{{ asset('assets/vendor/xlsx.bundle.js') }}"></script>
     <script src="{{ asset('assets/vendor/core-bundle.min.js') }}?v=20261214_01"></script>
-    <script src="{{ asset('assets/app.js') }}?v=20261216_01"></script>
+    <script src="{{ asset('assets/app.js') }}?v=20261216_02"></script>
     <!-- Vercel Web Analytics (@vercel/analytics v2.0.1) — aktif otomatis pada domain produksi Vercel -->
     <script>
       (function () {
