@@ -1728,6 +1728,8 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 			: null;
 		const [selectedSatdik, setSelectedSatdik] = useState(() => lockedSatdik || "ALL");
 		const [aupCampus, setAupCampus] = useState("ALL");
+		const [bidangView, setBidangView] = useState("radar");
+		const [detailTab, setDetailTab] = useState("matrix");
 		if (!kpis) return null;
 
 		const scopedSatdikList = useMemo(() => {
@@ -2558,9 +2560,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 		// Donut Chart: Komposisi Kondisi Sarpras (Standar BMN Kemenkeu: Baik, Rusak Ringan, Rusak Berat)
 		const donutData = {
 			labels: [
-				"Baik (Layak Operasi Penuh)",
-				"Rusak Ringan (Operasi Terbatas)",
-				"Rusak Berat (Tidak Layak / Stop)"
+				"Baik",
+				"Rusak Ringan",
+				"Rusak Berat"
 			],
 			datasets: [{
 				data: [
@@ -2666,25 +2668,25 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				}
 			}
 		};
-		// Multi-line helper to prevent radar labels clipping on mobile screens
+		// Multi-line helper to keep radar labels compact and crisp
 		const formatRadarLabel = (name) => {
 			const manualWrap = {
-				"Penangkapan Ikan": ["Penangkapan", "Ikan"],
-				"Permesinan dan Mekanisasi": ["Permesinan &", "Mekanisasi"],
-				"Budidaya Perikanan": ["Budidaya", "Perikanan"],
-				"Pengolahan Hasil Perikanan/Laut": ["Pengolahan Hasil", "Perikanan/Laut"],
-				"Pengolahan Hasil Perikanan": ["Pengolahan Hasil", "Perikanan"],
-				"Agribisnis Perikanan": ["Agribisnis", "Perikanan"],
-				"Kelautan, Konservasi, dan Pengolahan Lingkungan": ["Kelautan, Konservasi", "& Pengolahan Lingk."],
-				"Sosial & Pemberdayaan Masyarakat": ["Sosial &", "Pemberdayaan Masy."],
-				"Administrasi & Umum": ["Administrasi", "& Umum"],
-				"Administasi & Umum": ["Administasi", "& Umum"],
-				"Penangkapan Ikan dan Permesinan Kapal": ["Penangkapan Ikan", "& Permesinan Kapal"],
-				"Agribisnis, Pengolahan dan Penyuluhan": ["Agribisnis, Pengolahan", "& Penyuluhan"],
-				"Konservasi dan Pariwisata": ["Konservasi &", "Pariwisata"]
+				"Penangkapan Ikan": "Penangkapan",
+				"Permesinan dan Mekanisasi": "Permesinan",
+				"Budidaya Perikanan": "Budidaya",
+				"Pengolahan Hasil Perikanan/Laut": "Pengolahan",
+				"Pengolahan Hasil Perikanan": "Pengolahan",
+				"Agribisnis Perikanan": "Agribisnis",
+				"Kelautan, Konservasi, dan Pengolahan Lingkungan": ["Kelautan &", "Konservasi"],
+				"Sosial & Pemberdayaan Masyarakat": "Penyuluhan",
+				"Administrasi & Umum": "Umum",
+				"Administasi & Umum": "Umum",
+				"Penangkapan Ikan dan Permesinan Kapal": ["Penangkapan", "& Mesin"],
+				"Agribisnis, Pengolahan dan Penyuluhan": ["Agribisnis &", "Pengolahan"],
+				"Konservasi dan Pariwisata": ["Konservasi &", "Wisata"]
 			};
 			if (manualWrap[name]) return manualWrap[name];
-			if (name.length <= 14) return name;
+			if (name.length <= 12) return name;
 			const words = name.split(" ");
 			const mid = Math.ceil(words.length / 2);
 			return [words.slice(0, mid).join(" "), words.slice(mid).join(" ")];
@@ -2693,10 +2695,11 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 		const categoryKeys = Object.keys(categoryBreakdown);
 		const radarLabels = categoryKeys.map((k) => formatRadarLabel(categoryBreakdown[k].name));
 		const radarScores = categoryKeys.map((k) => Math.round(categoryBreakdown[k].avgScore || 0));
+		const targetMetBidangCount = SARPRAS_CATEGORIES.filter((cat) => Math.round((categoryBreakdown[cat.id]?.avgScore) || 0) >= NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan).length;
 		const radarData = {
 			labels: radarLabels,
 			datasets: [{
-				label: "Kondisi Realistis Saat Ini (%)",
+				label: "Aktual (%)",
 				data: radarScores,
 				backgroundColor: "rgba(6, 182, 212, 0.25)",
 				borderColor: "#06b6d4",
@@ -2706,7 +2709,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				pointHoverBorderColor: "#06b6d4",
 				borderWidth: 2
 			}, {
-				label: "Target Standar Vokasi KKP (%)",
+				label: "Target KKP (%)",
 				data: categoryKeys.map(() => NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan),
 				backgroundColor: "rgba(16, 185, 129, 0.08)",
 				borderColor: "rgba(16, 185, 129, 0.6)",
@@ -2719,10 +2722,10 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 			responsive: true,
 			maintainAspectRatio: false,
 			layout: { padding: {
-				top: 6,
-				bottom: 6,
-				left: 10,
-				right: 10
+				top: 4,
+				bottom: 4,
+				left: 8,
+				right: 8
 			} },
 			plugins: {
 				legend: {
@@ -2733,7 +2736,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							size: 10,
 							weight: "600"
 						},
-						boxWidth: 12,
+						boxWidth: 10,
 						padding: 10
 					}
 				},
@@ -2741,6 +2744,8 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 					title: (tooltipItems) => {
 						if (!tooltipItems.length) return "";
 						const item = tooltipItems[0];
+						const fullCat = categoryBreakdown[categoryKeys[item.dataIndex]];
+						if (fullCat?.name) return fullCat.name;
 						const rawLabel = item.label;
 						return Array.isArray(rawLabel) ? rawLabel.join(" ") : rawLabel || "";
 					},
@@ -2770,683 +2775,760 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 		};
 		// Determine readiness status badge
 		const isTargetAchieved = avgConditionScore >= NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan;
-		return /* @__PURE__ */ React.createElement("div", { className: "space-y-6" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-slate-800/90 via-slate-800/70 to-slate-900/90 p-4 sm:p-5 rounded-2xl border border-slate-700/80 shadow-lg relative overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-col items-center sm:items-start text-center sm:text-left relative z-10 flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-center" }, "National Sarpras Overview")), /* @__PURE__ */ React.createElement("h2", { className: "text-lg sm:text-xl md:text-2xl font-bold text-white tracking-tight mt-1.5 sm:mt-1 text-center sm:text-left flex items-center justify-center sm:justify-start gap-2" }, /* @__PURE__ */ React.createElement(BarChart3, { className: "w-5 h-5 sm:w-6 sm:h-6 text-cyan-400 flex-shrink-0" }), /* @__PURE__ */ React.createElement("span", null, "Dasbor Analitik Sarana & Prasarana Vokasi KKP")), /* @__PURE__ */ React.createElement("p", { className: "text-slate-400 text-xs sm:text-sm mt-1 sm:mt-0.5 max-w-2xl text-center sm:text-left" }, "Monitoring kondisi fisik, kelayakan operasi armada kapal latih, tambak, laboratorium, dan sarpras pada 18 Satuan Pendidikan Kelautan dan Perikanan se-Indonesia.")), /* @__PURE__ */ React.createElement("div", {
-			className: "inline-flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-700/60 self-center lg:self-center flex-shrink-0",
-			style: { width: "fit-content", maxWidth: "100%" }
-		}, /* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center gap-1 bg-slate-950/80 p-1 rounded-lg border border-slate-800 flex-shrink-0" }, /* @__PURE__ */ React.createElement(Filter, { className: "w-3.5 h-3.5 text-slate-400 ml-1 mr-0.5 flex-shrink-0" }), /* @__PURE__ */ React.createElement("button", {
-			onClick: () => { setJenjangFilter("ALL"); setSelectedSatdik("ALL"); setAupCampus("ALL"); },
-			className: `px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${jenjangFilter === "ALL" && selectedSatdik === "ALL" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
-		}, "Semua (18)"), /* @__PURE__ */ React.createElement("button", {
-			onClick: () => { setJenjangFilter("Politeknik"); setSelectedSatdik("ALL"); setAupCampus("ALL"); },
-			className: `px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${jenjangFilter === "Politeknik" && selectedSatdik === "ALL" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
-		}, "Politeknik (11)"), /* @__PURE__ */ React.createElement("button", {
-			onClick: () => { setJenjangFilter("SUPM"); setSelectedSatdik("ALL"); setAupCampus("ALL"); },
-			className: `px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${jenjangFilter === "SUPM" && selectedSatdik === "ALL" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
-		}, "SUPM (7)")), /* @__PURE__ */ React.createElement("select", {
-			value: selectedSatdik,
-			disabled: Boolean(lockedSatdik),
-			onChange: (e) => {
-				setSelectedSatdik(e.target.value);
-				setAupCampus("ALL");
+		const quickModules = [
+			{
+				id: "tanah",
+				label: "Tanah BMN",
+				value: `${tanahSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha`,
+				sub: `${tanahSummaryStats.totalBidang} Bdg · ${tanahSummaryStats.shpPct}% SHP`,
+				icon: MapIcon,
+				iconBg: "bg-emerald-500/15 text-emerald-400",
+				valueCls: "text-emerald-400",
+				hoverBorder: "hover:border-emerald-500/50"
 			},
-			className: "py-1.5 px-2.5 bg-slate-950 text-slate-200 text-xs rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500 font-semibold w-auto max-w-[200px]"
-		}, /* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Fokus Kampus: Semua (18)"), masterSatdik.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.id, value: s.id }, s.shortName || s.name))))), selectedSatdik === "poltek-aup" && /* @__PURE__ */ React.createElement("div", {
-			className: "bg-gradient-to-r from-cyan-950/80 via-slate-900 to-slate-900 border border-cyan-500/50 rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-md"
-		}, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2.5 text-xs text-cyan-200 flex-1 min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center flex-shrink-0" }, /* @__PURE__ */ React.createElement(MapPin, { className: "w-4 h-4 animate-bounce" })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold text-white text-xs flex items-center gap-2" }, "Politeknik Ahli Usaha Perikanan (AUP) — ", aupCampus === "ALL" ? "3 Lokasi Kampus (Jakarta, Bogor, Serang)" : `Kampus ${aupCampus}`), /* @__PURE__ */ React.createElement("p", { className: "text-slate-300 text-[11px] mt-0.5" }, aupCampus === "Jakarta" ? "Kampus Utama Pasar Minggu, Jakarta Selatan (Rektorat, Pascasarjana, Prodi TPI, Permesinan, TPHP — 7 Gedung Asrama)" : aupCampus === "Bogor" ? "Kampus Cikaret, Kota Bogor (Prodi Penyuluhan Perikanan & 20 Kolam Budidaya Air Tawar — 5 Gedung Asrama)" : aupCampus === "Serang" ? "Kampus Banten, Kasemen, Serang (Prodi Teknologi Akuakultur & 10 Tambak/Tandon Payau — 12 Gedung Asrama)" : "Memiliki 3 lokasi terpisah: Kampus Utama Jakarta (Pasar Minggu), Kampus Bogor (Cikaret), dan Kampus Serang (Banten). Pilih filter lokasi kampus di samping."))), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-shrink-0 self-start lg:self-center" }, /* @__PURE__ */ React.createElement(AupCampusFilter, {
-			selectedCampus: aupCampus,
-			onSelectCampus: setAupCampus,
-			counts: { all: 24, jakarta: 7, bogor: 5, serang: 12 }
-		}))), urgentAssets.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "bg-gradient-to-r from-rose-950/70 via-rose-900/40 to-slate-900/80 border border-rose-500/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-rose-950/20" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-start sm:items-center space-x-3.5" }, /* @__PURE__ */ React.createElement("div", { className: "w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center flex-shrink-0 text-rose-400 animate-pulse" }, /* @__PURE__ */ React.createElement(ShieldAlert, { className: "w-5 h-5" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "font-bold text-rose-300 text-sm" }, "Peringatan Dini: ", urgentAssets.length, " Fasilitas Sarpras Kritis & Rusak Berat!"), /* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40" }, "Perlu Atensi KKP")), /* @__PURE__ */ React.createElement("p", { className: "text-slate-300 text-xs mt-0.5" }, "Contoh: ", /* @__PURE__ */ React.createElement("span", { className: "font-semibold text-white" }, urgentAssets[0]?.name), " (", urgentAssets[0]?.satdikName, ") — ", urgentAssets[0]?.issuesSummary.substring(0, 100), "..."))), /* @__PURE__ */ React.createElement("button", {
-			onClick: () => onNavigateTab("maintenance"),
-			className: "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-md shadow-rose-900/40 transition-colors whitespace-nowrap self-start sm:self-center"
-		}, /* @__PURE__ */ React.createElement("span", null, "Tinjau Aset Kritis"), /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" }))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-cyan-500/50 transition-all shadow-md group" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Total Sarpras"), /* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform" }, /* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-2xl font-black text-white" }, totalAssets), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-cyan-400/90 mt-0.5 flex items-center gap-1" }, /* @__PURE__ */ React.createElement("span", null, "Unit terdata aktif")))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-blue-500/50 transition-all shadow-md group" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Indeks Kelayakan (IKSP)"), /* @__PURE__ */ React.createElement("div", { className: `w-8 h-8 rounded-lg ${isTargetAchieved ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400"} flex items-center justify-center group-hover:scale-110 transition-transform` }, /* @__PURE__ */ React.createElement(CheckCircle2, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" }, /* @__PURE__ */ React.createElement("span", { className: `text-2xl font-black ${isTargetAchieved ? "text-emerald-400" : "text-amber-400"}` }, avgConditionScore, "%"), /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, "Target: ", NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan, "%")), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" }, isTargetAchieved ? "✓ Memenuhi standar target" : "⚠ Di bawah target nasional"))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-emerald-500/50 transition-all shadow-md group" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Kondisi Baik"), /* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center" }, /* @__PURE__ */ React.createElement(CheckCircle2, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-2xl font-black text-emerald-400" }, conditionCounts["Baik"], " ", /* @__PURE__ */ React.createElement("span", { className: "text-xs font-normal text-slate-400" }, "(", conditionPercentages.baik, "%)")), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" }, "Layak fungsi operasional"))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-rose-500/50 transition-all shadow-md group" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Rusak Berat (Kritis)"), /* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center" }, /* @__PURE__ */ React.createElement(AlertTriangle, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-2xl font-black text-rose-400" }, conditionCounts["Rusak Berat"], " ", /* @__PURE__ */ React.createElement("span", { className: "text-xs font-normal text-slate-400" }, "Unit (", conditionPercentages.rusakBerat, "%)")), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-rose-400 mt-0.5 font-medium" }, "Tidak layak / stop operasi")))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4" }, /* @__PURE__ */ React.createElement("div", { onClick: () => onNavigateTab("asrama"), className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-blue-500/50 transition-all shadow-md group cursor-pointer" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Kapasitas Asrama Aktif"), /* @__PURE__ */ React.createElement("div", { className: `w-8 h-8 rounded-lg ${asramaSummaryStats.ratio >= 90 ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400"} flex items-center justify-center group-hover:scale-110 transition-transform` }, /* @__PURE__ */ React.createElement(Bed, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" }, /* @__PURE__ */ React.createElement("span", { className: `text-2xl font-black ${asramaSummaryStats.ratio >= 90 ? "text-emerald-400" : "text-amber-400"}` }, asramaSummaryStats.kapasitasAktif.toLocaleString("id-ID")), /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, "(", asramaSummaryStats.ratio, "%)")), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" }, asramaSummaryStats.satdikTerdata > 0 ? `${asramaSummaryStats.totalGedung} Gedung · ${asramaSummaryStats.totalKamar.toLocaleString("id-ID")} Kamar (${asramaSummaryStats.selisih >= 0 ? "+" : ""}${asramaSummaryStats.selisih.toLocaleString("id-ID")})` : "Belum ada data asrama terinput"))), /* @__PURE__ */ React.createElement("div", { onClick: () => onNavigateTab("standar"), className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-emerald-500/50 transition-all shadow-md group cursor-pointer" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Standar Minimal Prodi"), /* @__PURE__ */ React.createElement("div", { className: `w-8 h-8 rounded-lg ${standarSummaryStats.pctTotal >= 40 ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400"} flex items-center justify-center group-hover:scale-110 transition-transform` }, /* @__PURE__ */ React.createElement(GraduationCap, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" }, /* @__PURE__ */ React.createElement("span", { className: `text-2xl font-black ${standarSummaryStats.hasData ? (standarSummaryStats.pctTotal >= 40 ? "text-emerald-400" : "text-amber-400") : "text-slate-400"}` }, standarSummaryStats.hasData ? `${standarSummaryStats.pctTotal}%` : "—"), /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, standarSummaryStats.hasData ? `${standarSummaryStats.bidangCount} Rumpun` : "Jenjang PT")), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" }, standarSummaryStats.hasData ? `${standarSummaryStats.stdItemsCount.toLocaleString("id-ID")} Item · Pras ${standarSummaryStats.pctPrasarana}% · Sar ${standarSummaryStats.pctSarana}%` : "Cakupan matriks pada 11 Satdik PT"))), /* @__PURE__ */ React.createElement("div", { onClick: () => onNavigateTab("tambak"), className: "bg-slate-800/90 rounded-2xl p-4 border border-cyan-500/40 hover:border-cyan-400 transition-all shadow-md group cursor-pointer" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider text-cyan-300" }, "Tambak & Kolam"), /* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform" }, /* @__PURE__ */ React.createElement(Fish, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-cyan-400" }, tambakSummaryStats.totalUnit.toLocaleString("id-ID")), /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, `Unit (${tambakSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha)`)), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" }, `${tambakSummaryStats.jumlahTambak} Tambak · ${tambakSummaryStats.jumlahKolam} Kolam · ${tambakSummaryStats.jumlahLainnya} Tandon/Bak`))), /* @__PURE__ */ React.createElement("div", { onClick: () => onNavigateTab("maintenance"), className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-rose-500/50 transition-all shadow-md group cursor-pointer" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Utilisasi & Atensi Fisik"), /* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform" }, /* @__PURE__ */ React.createElement(Layers, { className: "w-4 h-4" }))), /* @__PURE__ */ React.createElement("div", { className: "mt-3" }, /* @__PURE__ */ React.createElement("div", { className: "text-2xl font-black text-cyan-400" }, avgUtilization || 0, "% ", /* @__PURE__ */ React.createElement("span", { className: "text-xs font-normal text-slate-400" }, "Utilisasi")), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" }, `${urgentAssets.length} BMN Kritis · ${asramaSummaryStats.renovCount + asramaSummaryStats.kosongCount} Asrama Non-Optimal`)))),
+			{
+				id: "gedung",
+				label: "Gedung",
+				value: `${gedungSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`,
+				sub: `${gedungSummaryStats.bertingkatCount} Bertingkat · ${gedungSummaryStats.totalLuasHa} Ha`,
+				icon: Building2,
+				iconBg: "bg-indigo-500/15 text-indigo-400",
+				valueCls: "text-indigo-400",
+				hoverBorder: "hover:border-indigo-500/50"
+			},
+			{
+				id: "asrama",
+				label: "Asrama",
+				value: `${asramaSummaryStats.kapasitasAktif.toLocaleString("id-ID")} Org`,
+				sub: `${asramaSummaryStats.totalGedung} Gd · Rasio ${asramaSummaryStats.ratio}%`,
+				icon: Bed,
+				iconBg: asramaSummaryStats.ratio >= 90 ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400",
+				valueCls: asramaSummaryStats.ratio >= 90 ? "text-emerald-400" : "text-amber-400",
+				hoverBorder: "hover:border-blue-500/50"
+			},
+			{
+				id: "pembelajaran",
+				label: "Pembelajaran",
+				value: `${pembelajaranSummaryStats.totalUnit.toLocaleString("id-ID")} Ruang`,
+				sub: `Kap. ${pembelajaranSummaryStats.totalKapasitas.toLocaleString("id-ID")} · ${pembelajaranSummaryStats.pctBaik}% Baik`,
+				icon: School,
+				iconBg: "bg-purple-500/15 text-purple-400",
+				valueCls: "text-purple-400",
+				hoverBorder: "hover:border-purple-500/50"
+			},
+			{
+				id: "tambak",
+				label: "Tambak & Kolam",
+				value: `${tambakSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`,
+				sub: `${tambakSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha · ${tambakSummaryStats.pctBaik}% Baik`,
+				icon: Fish,
+				iconBg: "bg-cyan-500/15 text-cyan-400",
+				valueCls: "text-cyan-400",
+				hoverBorder: "hover:border-cyan-400"
+			},
+			{
+				id: "kapal",
+				label: "Kapal Latih",
+				value: `${kapalSummaryStats.totalKapal.toLocaleString("id-ID")} Kapal`,
+				sub: `${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT · ${kapalSummaryStats.pctBaik}% Baik`,
+				icon: Ship,
+				iconBg: "bg-amber-500/15 text-amber-400",
+				valueCls: "text-amber-400",
+				hoverBorder: "hover:border-amber-500/50"
+			},
+			{
+				id: "standar",
+				label: "Standar Prodi",
+				value: standarSummaryStats.hasData ? `${standarSummaryStats.pctTotal}%` : "—",
+				sub: standarSummaryStats.hasData ? `${standarSummaryStats.bidangCount} Rumpun · ${standarSummaryStats.stdItemsCount.toLocaleString("id-ID")} Item` : "Khusus Jenjang PT",
+				icon: GraduationCap,
+				iconBg: "bg-emerald-500/15 text-emerald-400",
+				valueCls: standarSummaryStats.hasData ? (standarSummaryStats.pctTotal >= 40 ? "text-emerald-400" : "text-amber-400") : "text-slate-400",
+				hoverBorder: "hover:border-emerald-500/50",
+				spanMobile: true
+			}
+		];
 
-		/* Baris 3 KPI Eksekutif: Tanah & Lahan, Gedung & Bangunan, Sarpras Pembelajaran, Armada Kapal Latih */
-		/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4" },
-			/* KPI Tanah & Lahan BMN */
-			/* @__PURE__ */ React.createElement("div", {
-				onClick: () => onNavigateTab("tanah"),
-				className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-emerald-500/50 transition-all shadow-md group cursor-pointer"
-			},
-				/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
-					/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Tanah & Lahan BMN"),
-					/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
-						/* @__PURE__ */ React.createElement(MapIcon, { className: "w-4 h-4" })
+		return /* @__PURE__ */ React.createElement("div", { className: "space-y-4 sm:space-y-5" },
+			/* 1. HEADER RINGKAS & FILTER */
+			/* @__PURE__ */ React.createElement("div", { className: "flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 bg-gradient-to-r from-slate-800/90 via-slate-800/70 to-slate-900/90 p-4 sm:p-5 rounded-2xl border border-slate-700/80 shadow-lg relative overflow-hidden" },
+				/* @__PURE__ */ React.createElement("div", { className: "flex flex-col items-center sm:items-start text-center sm:text-left relative z-10 flex-1 min-w-0" },
+					/* @__PURE__ */ React.createElement("span", { className: "px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" }, "Ringkasan Eksekutif"),
+					/* @__PURE__ */ React.createElement("h2", { className: "text-lg sm:text-xl md:text-2xl font-bold text-white tracking-tight mt-1 flex items-center justify-center sm:justify-start gap-2" },
+						/* @__PURE__ */ React.createElement(BarChart3, { className: "w-5 h-5 sm:w-6 sm:h-6 text-cyan-400 flex-shrink-0" }),
+						/* @__PURE__ */ React.createElement("span", null, "Dasbor Sarana & Prasarana Vokasi KKP")
+					),
+					/* @__PURE__ */ React.createElement("p", { className: "text-slate-400 text-xs mt-0.5" },
+						`Ikhtisar kelayakan fisik & kapasitas 7 modul sarpras pada ${tarunaSummary.totalSatdik} Satuan Pendidikan KP.`
 					)
 				),
-				/* @__PURE__ */ React.createElement("div", { className: "mt-3" },
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" },
-						/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-emerald-400" }, `${tanahSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha`),
-						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, `(${tanahSummaryStats.totalBidang} Bidang)`)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" },
-						`${tanahSummaryStats.shpCount} SHP (${tanahSummaryStats.shpPct}%) · ${tanahSummaryStats.satdikCount} Satdik Terdata`
-					)
-				)
-			),
-
-			/* KPI Gedung & Bangunan */
-			/* @__PURE__ */ React.createElement("div", {
-				onClick: () => onNavigateTab("gedung"),
-				className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-indigo-500/50 transition-all shadow-md group cursor-pointer"
-			},
-				/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
-					/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Gedung & Bangunan"),
-					/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
-						/* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4" })
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "mt-3" },
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" },
-						/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-indigo-400" }, gedungSummaryStats.totalUnit.toLocaleString("id-ID")),
-						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, `Unit (${gedungSummaryStats.totalRecord} Data)`)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" },
-						`Luas ${Math.round(gedungSummaryStats.totalLuasM2).toLocaleString("id-ID")} m² · ${gedungSummaryStats.bertingkatCount} Gd Bertingkat`
-					)
-				)
-			),
-
-			/* KPI Sarpras Pembelajaran */
-			/* @__PURE__ */ React.createElement("div", {
-				onClick: () => onNavigateTab("pembelajaran"),
-				className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-purple-500/50 transition-all shadow-md group cursor-pointer"
-			},
-				/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
-					/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Sarpras Pembelajaran"),
-					/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
-						/* @__PURE__ */ React.createElement(School, { className: "w-4 h-4" })
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "mt-3" },
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" },
-						/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-purple-400" }, pembelajaranSummaryStats.totalUnit.toLocaleString("id-ID")),
-						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, `Unit (${pembelajaranSummaryStats.pctBaik}% Baik)`)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" },
-						`${pembelajaranSummaryStats.totalKelas} Kelas · ${pembelajaranSummaryStats.totalPerpus} Perpus · ${pembelajaranSummaryStats.totalTefa} TEFA · ${pembelajaranSummaryStats.totalSim} Sim`
-					)
-				)
-			),
-
-			/* KPI Armada Kapal Latih */
-			/* @__PURE__ */ React.createElement("div", {
-				onClick: () => onNavigateTab("kapal"),
-				className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-amber-500/50 transition-all shadow-md group cursor-pointer"
-			},
-				/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
-					/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Armada Kapal Latih"),
-					/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
-						/* @__PURE__ */ React.createElement(Ship, { className: "w-4 h-4" })
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "mt-3" },
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" },
-						/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-amber-400" }, kapalSummaryStats.totalKapal.toLocaleString("id-ID")),
-						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, `Kapal (${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT)`)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5" },
-						`${kapalSummaryStats.kondisiBaik} Baik · ${kapalSummaryStats.kondisiRR} RR · ${kapalSummaryStats.kondisiRB} RB · ${kapalSummaryStats.totalAbk} Kru/ABK`
-					)
-				)
-			)
-		),
-
-		/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-6" }, /* @__PURE__ */ React.createElement("div", { className: "lg:col-span-5 bg-slate-800/90 rounded-2xl p-5 border border-slate-700/70 shadow-lg flex flex-col justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", null, "Distribusi Kondisi Sarpras Nasional")), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-cyan-400 font-semibold" }, totalAssets, " Unit Total")), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-4" }, "Klasifikasi kelayakan fisik seluruh sarana pendidikan vokasi KKP.")), /* @__PURE__ */ React.createElement("div", { className: "h-64 relative flex items-center justify-center my-2" }, /* @__PURE__ */ React.createElement(Doughnut, {
-			data: donutData,
-			options: donutOptions
-		}), /* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-12" }, /* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-white" }, conditionPercentages.baik, "%"), /* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-emerald-400 font-semibold uppercase tracking-wider" }, "Kondisi Baik"))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 pt-2 border-t border-slate-700/60 text-xs" }, /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800 text-center sm:text-left" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Baik (Layak)"), /* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" }, conditionCounts["Baik"], " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, "(", conditionPercentages.baik, "%)"))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800 text-center sm:text-left" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Rusak Ringan"), /* @__PURE__ */ React.createElement("span", { className: "text-sky-400 font-bold text-xs sm:text-sm block mt-0.5" }, conditionCounts["Rusak Ringan"], " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, "(", conditionPercentages.rusakRingan, "%)"))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800 text-center sm:text-left" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Rusak Berat"), /* @__PURE__ */ React.createElement("span", { className: "text-rose-400 font-bold text-xs sm:text-sm block mt-0.5" }, conditionCounts["Rusak Berat"], " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, "(", conditionPercentages.rusakBerat, "%)"))))), /* @__PURE__ */ React.createElement("div", { className: "lg:col-span-7 bg-slate-800/90 rounded-2xl p-5 border border-slate-700/70 shadow-lg flex flex-col justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Peringkat Kelayakan Sarpras Satuan Pendidikan"), /* @__PURE__ */ React.createElement("button", {
-			onClick: () => onNavigateTab("map"),
-			className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1"
-		}, /* @__PURE__ */ React.createElement("span", null, "Lihat Seluruh Kampus"), /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" }))), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-4" }, jenjangFilter === "Politeknik" ? "Indeks kelayakan operasional sarpras seluruh 11 Politeknik & Akademi KP." : jenjangFilter === "SUPM" ? "Indeks kelayakan operasional sarpras seluruh 7 SUPM se-Indonesia." : "Indeks kelayakan operasional sarpras (Top 10 Satuan Pendidikan KP).")), /* @__PURE__ */ React.createElement("div", { className: "h-72 sm:h-80" }, /* @__PURE__ */ React.createElement(Bar, {
-			data: barData,
-			options: barOptions
-		})), /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-slate-700/60" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-4" }, /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", { className: "w-2.5 h-2.5 rounded-full bg-emerald-500" }), /* @__PURE__ */ React.createElement("span", null, "Sangat Baik (≥85%)")), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", { className: "w-2.5 h-2.5 rounded-full bg-sky-500" }), /* @__PURE__ */ React.createElement("span", null, "Cukup (75-84%)")), /* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1.5" }, /* @__PURE__ */ React.createElement("span", { className: "w-2.5 h-2.5 rounded-full bg-amber-500" }), /* @__PURE__ */ React.createElement("span", null, "Perlu Pemeliharaan (<75%)"))), /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-semibold hidden sm:inline" }, "Rata-rata Nasional: ", avgConditionScore, "%")))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-5" }, /* @__PURE__ */ React.createElement("div", { className: "lg:col-span-6 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-slate-700/70 shadow-lg" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Radar Kematangan Sarpras per Bidang Vokasi"), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400 font-mono" }, "Benchmark KKP")), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" }, "Perbandingan tingkat kelayakan aktual vs target standar minimal vokasi."), /* @__PURE__ */ React.createElement("div", { className: "h-72 sm:h-80" }, /* @__PURE__ */ React.createElement(Radar, {
-			data: radarData,
-			options: radarOptions
-		}))), /* @__PURE__ */ React.createElement("div", { className: "lg:col-span-6 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-slate-700/70 shadow-lg flex flex-col" }, /* @__PURE__ */ React.createElement("div", { className: "mb-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Status Kelayakan per Bidang Vokasi"), /* @__PURE__ */ React.createElement("span", { className: "text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium" }, "Target: ", NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan, "%")), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400" }, "Capaian indeks kelayakan operasional fisik dibandingkan target standar nasional KKP.")), /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col justify-between py-1" }, SARPRAS_CATEGORIES.map((cat) => {
-			const data = categoryBreakdown[cat.id] || {
-				count: 0,
-				avgScore: 0
-			};
-			const score = Math.round(data.avgScore);
-			const isTargetMet = score >= NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan;
-			return /* @__PURE__ */ React.createElement("div", {
-				key: cat.id,
-				className: "space-y-1.5"
-			}, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 min-w-0 pr-2" }, /* @__PURE__ */ React.createElement("span", {
-				className: "w-2 h-2 rounded-full flex-shrink-0",
-				style: { backgroundColor: cat.color }
-			}), /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate" }, cat.name)), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-shrink-0" }, /* @__PURE__ */ React.createElement("span", { className: `font-bold ${isTargetMet ? "text-emerald-400" : "text-amber-400"}` }, score, "%"), /* @__PURE__ */ React.createElement("span", { className: `text-[10px] px-1.5 py-0.5 rounded font-semibold ${isTargetMet ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}` }, isTargetMet ? "Memenuhi" : "Perlu Atensi"))), /* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" }, /* @__PURE__ */ React.createElement("div", {
-				className: `h-full rounded-full transition-all duration-500 ${isTargetMet ? "bg-emerald-500" : "bg-amber-500"}`,
-				style: { width: `${Math.min(100, score)}%` }
-			})));
-		})))), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-5" }, /* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-slate-700/70 shadow-lg flex flex-col justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Ringkasan Kapasitas Ruang Asrama Taruna"), /* @__PURE__ */ React.createElement("button", { onClick: () => onNavigateTab("asrama"), className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1" }, /* @__PURE__ */ React.createElement("span", null, "Buka Menu Asrama"), /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" }))), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" }, `Rekapitulasi ${asramaSummaryStats.satdikTerdata} Satdik terdata (standar 4 m²/orang · luas ${Math.round(asramaSummaryStats.totalLuas).toLocaleString("id-ID")} m² · kapasitas total ${asramaSummaryStats.kapasitasTotal.toLocaleString("id-ID")} orang).`), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-4 text-xs" }, /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Gedung Digunakan"), /* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" }, asramaSummaryStats.digunakanCount, " / ", asramaSummaryStats.totalGedung)), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Renovasi / Kosong"), /* @__PURE__ */ React.createElement("span", { className: "text-amber-400 font-bold text-xs sm:text-sm block mt-0.5" }, asramaSummaryStats.renovCount, " / ", asramaSummaryStats.kosongCount, " Gd")), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Selisih Daya Tampung"), /* @__PURE__ */ React.createElement("span", { className: `${asramaSummaryStats.selisih >= 0 ? "text-emerald-400" : "text-rose-400"} font-bold text-xs sm:text-sm block mt-0.5` }, (asramaSummaryStats.selisih >= 0 ? "+" : "") + asramaSummaryStats.selisih.toLocaleString("id-ID"), " (", asramaSummaryStats.ratio, "%)"))), /* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" }, asramaSummaryStats.priorityRows.length > 0 ? asramaSummaryStats.priorityRows.map((row) => { const isOk = row.ratio >= 90; const isSevere = row.ratio < 60; return /* @__PURE__ */ React.createElement("div", { key: row.satdikId, className: "space-y-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" }, row.shortName, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${row.kapAkt}/${row.taruna} taruna)`)), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-shrink-0" }, /* @__PURE__ */ React.createElement("span", { className: `font-bold ${isOk ? "text-emerald-400" : isSevere ? "text-rose-400" : "text-amber-400"}` }, row.ratio, "%"), /* @__PURE__ */ React.createElement("span", { className: `text-[10px] px-1.5 py-0.5 rounded font-semibold ${isOk ? "bg-emerald-500/20 text-emerald-300" : isSevere ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300"}` }, row.ratio >= 100 ? "Memadai" : isSevere ? "Defisit Berat" : "Defisit"))), /* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: `h-full rounded-full transition-all duration-500 ${isOk ? "bg-emerald-500" : isSevere ? "bg-rose-500" : "bg-amber-500"}`, style: { width: `${Math.min(100, row.ratio)}%` } }))); }) : /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 py-4 text-center" }, "Data rekap asrama belum tersedia untuk filter ini."))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" }, /* @__PURE__ */ React.createElement("span", null, "Memadai (≥100%): ", /* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, asramaSummaryStats.memadaiCount), " · Defisit: ", /* @__PURE__ */ React.createElement("strong", { className: "text-amber-400" }, asramaSummaryStats.defisitCount), " Satdik"), asramaSummaryStats.unsurveyedList.length > 0 && /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, "Belum terdata: ", asramaSummaryStats.unsurveyedList.map((u) => u.shortName).join(", ")))), /* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-slate-700/70 shadow-lg flex flex-col justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Ringkasan Pemenuhan Standar Sarpras Prodi"), /* @__PURE__ */ React.createElement("button", { onClick: () => onNavigateTab("standar"), className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1" }, /* @__PURE__ */ React.createElement("span", null, "Buka Standar Prodi"), /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" }))), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" }, standarSummaryStats.hasData ? `Evaluasi ${standarSummaryStats.allTot.toLocaleString("id-ID")} titik standar (${standarSummaryStats.stdPrasaranaCount.toLocaleString("id-ID")} Prasarana · ${standarSummaryStats.stdSaranaCount.toLocaleString("id-ID")} Sarana) pada ${standarSummaryStats.rekapCount} kombinasi Prodi–Satdik.` : "Matriks standar minimal saat ini mencakup 11 Satdik Pendidikan Tinggi (Politeknik & Akademi Komunitas)."), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-4 text-xs" }, /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Terpenuhi Penuh"), /* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" }, standarSummaryStats.allFull.toLocaleString("id-ID"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, "(", standarSummaryStats.pctFullPoint, "%)"))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Sebagian"), /* @__PURE__ */ React.createElement("span", { className: "text-sky-400 font-bold text-xs sm:text-sm block mt-0.5" }, standarSummaryStats.allPart.toLocaleString("id-ID"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, "(", standarSummaryStats.pctPartPoint, "%)"))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Belum Tersedia"), /* @__PURE__ */ React.createElement("span", { className: "text-rose-400 font-bold text-xs sm:text-sm block mt-0.5" }, standarSummaryStats.allZero.toLocaleString("id-ID"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, "(", standarSummaryStats.pctZeroPoint, "%)")))), standarSummaryStats.hasData ? /* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" }, /* @__PURE__ */ React.createElement("div", { className: "space-y-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium" }, "Kategori A — Prasarana Ruang / Lab / Workshop"), /* @__PURE__ */ React.createElement("span", { className: "font-bold text-sky-400" }, standarSummaryStats.pctPrasarana, "%")), /* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: "h-full rounded-full bg-sky-500 transition-all duration-500", style: { width: `${Math.min(100, standarSummaryStats.pctPrasarana)}%` } }))), /* @__PURE__ */ React.createElement("div", { className: "space-y-1 pb-1.5 border-b border-slate-700/50" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium" }, "Kategori B — Sarana Peralatan & Mesin Praktik"), /* @__PURE__ */ React.createElement("span", { className: "font-bold text-amber-400" }, standarSummaryStats.pctSarana, "%")), /* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: "h-full rounded-full bg-amber-500 transition-all duration-500", style: { width: `${Math.min(100, standarSummaryStats.pctSarana)}%` } }))), standarSummaryStats.rumpunRows.map((rb) => /* @__PURE__ */ React.createElement("div", { key: rb.id, className: "space-y-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" }, rb.nama, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${rb.totalItems} item · ${rb.satdikCount} satdik)`)), /* @__PURE__ */ React.createElement("span", { className: `font-bold ${rb.pct >= 40 ? "text-emerald-400" : "text-amber-400"}` }, rb.pct, "%")), /* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: `h-full rounded-full transition-all duration-500 ${rb.pct >= 40 ? "bg-emerald-500" : "bg-cyan-500"}`, style: { width: `${Math.min(100, rb.pct)}%` } }))))) : /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 py-4 text-center" }, "Pilih filter Semua (18) atau Politeknik (11) untuk melihat capaian standar minimal prodi.")), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" }, /* @__PURE__ */ React.createElement("span", null, "Memadai (≥70%): ", /* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, standarSummaryStats.memadai), " · Penguatan: ", /* @__PURE__ */ React.createElement("strong", { className: "text-sky-400" }, standarSummaryStats.penguatan), " · Defisit: ", /* @__PURE__ */ React.createElement("strong", { className: "text-rose-400" }, standarSummaryStats.defisit)), /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-semibold" }, "Rata-rata: ", standarSummaryStats.pctTotal, "%"))), /* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-cyan-500/40 shadow-lg flex flex-col justify-between" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" }, /* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Ringkasan Fasilitas Tambak & Kolam"), /* @__PURE__ */ React.createElement("button", { onClick: () => onNavigateTab("tambak"), className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1" }, /* @__PURE__ */ React.createElement("span", null, "Buka Menu Tambak"), /* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" }))), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" }, `Rekapitulasi ${tambakSummaryStats.totalUnit.toLocaleString("id-ID")} unit sarpras budidaya pada ${tambakSummaryStats.satdikCount} Satdik (luas total ${Math.round(tambakSummaryStats.totalLuasM2).toLocaleString("id-ID")} m² / ${tambakSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha · ${tambakSummaryStats.kondisiBaik} unit laik fungsi).`), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-4 text-xs" }, /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Tambak Payau"), /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-bold text-xs sm:text-sm block mt-0.5" }, tambakSummaryStats.jumlahTambak, " Unit ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, `(${tambakSummaryStats.luasTambakHa} Ha)`))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Kolam Budidaya"), /* @__PURE__ */ React.createElement("span", { className: "text-sky-400 font-bold text-xs sm:text-sm block mt-0.5" }, tambakSummaryStats.jumlahKolam, " Unit ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, `(${tambakSummaryStats.luasKolamHa} Ha)`))), /* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Tandon & Bak"), /* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" }, tambakSummaryStats.jumlahLainnya, " Unit ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, `(${tambakSummaryStats.luasLainnyaHa} Ha)`)))), /* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" }, tambakSummaryStats.topSatdikRows.map((row) => /* @__PURE__ */ React.createElement("div", { key: row.satdikId, className: "space-y-1" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" }, row.shortName, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${row.unitCount} unit · ${row.luasHa} Ha)`)), /* @__PURE__ */ React.createElement("span", { className: `font-bold ${row.pctBaik >= 85 ? "text-emerald-400" : "text-amber-400"}` }, row.pctBaik, "% Baik")), /* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: `h-full rounded-full transition-all duration-500 ${row.pctBaik >= 85 ? "bg-emerald-500" : "bg-amber-500"}`, style: { width: `${Math.min(100, row.pctBaik)}%` } })))))), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" }, /* @__PURE__ */ React.createElement("span", null, "Kondisi: ", /* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, tambakSummaryStats.kondisiBaik), " Baik · ", /* @__PURE__ */ React.createElement("strong", { className: "text-amber-400" }, tambakSummaryStats.kondisiRR), " RR · ", /* @__PURE__ */ React.createElement("strong", { className: "text-rose-400" }, tambakSummaryStats.kondisiRB), " RB"), /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-semibold" }, "Laik Operasi: ", tambakSummaryStats.pctBaik, "%")))),
-
-		/* Baris 2 Kartu Ringkasan Detail: Tanah & Lahan, Gedung & Bangunan, Sarpras Pembelajaran */
-		/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-5" },
-			/* Kartu 4: Ringkasan Aset Tanah & Lahan BMN */
-			/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-emerald-500/30 shadow-lg flex flex-col justify-between" },
-				/* @__PURE__ */ React.createElement("div", null,
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" },
-						/* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Ringkasan Aset Tanah & Lahan BMN"),
+				/* @__PURE__ */ React.createElement("div", {
+					className: "inline-flex flex-wrap items-center justify-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-700/60 self-center lg:self-center flex-shrink-0",
+					style: { width: "fit-content", maxWidth: "100%" }
+				},
+					/* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center gap-1 bg-slate-950/80 p-1 rounded-lg border border-slate-800 flex-shrink-0" },
+						/* @__PURE__ */ React.createElement(Filter, { className: "w-3.5 h-3.5 text-slate-400 ml-1 mr-0.5 flex-shrink-0" }),
 						/* @__PURE__ */ React.createElement("button", {
-							onClick: () => onNavigateTab("tanah"),
-							className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1"
-						},
-							/* @__PURE__ */ React.createElement("span", null, "Buka Menu Tanah"),
-							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" })
-						)
-					),
-					/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" },
-						`Rekapitulasi ${tanahSummaryStats.totalBidang.toLocaleString("id-ID")} bidang tanah BMN pada ${tanahSummaryStats.satdikCount} Satdik (luas total ${Math.round(tanahSummaryStats.totalLuasM2).toLocaleString("id-ID")} m² / ${tanahSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha).`
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-4 text-xs" },
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Total Bidang"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								tanahSummaryStats.totalBidang, " Bidang ",
-								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, `(${tanahSummaryStats.totalLuasHa} Ha)`)
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Sertifikat SHP"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								tanahSummaryStats.shpCount, " ",
-								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, `(${tanahSummaryStats.shpPct}%)`)
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Operasional Aktif"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-sky-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								tanahSummaryStats.operasionalCount, " ",
-								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, `(${tanahSummaryStats.operasionalPct}%)`)
-							)
-						)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" },
-						tanahSummaryStats.topSatdikRows.length > 0 ? tanahSummaryStats.topSatdikRows.map((row) =>
-							/* @__PURE__ */ React.createElement("div", { key: row.satdikId, className: "space-y-1" },
-								/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" },
-									/* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" },
-										row.shortName, " ",
-										/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${row.bidangCount} bidang · ${row.luasHa} Ha)`)
-									),
-									/* @__PURE__ */ React.createElement("span", { className: "font-bold text-emerald-400 flex-shrink-0" }, `${row.pctShp}% SHP`)
-								),
-								/* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" },
-									/* @__PURE__ */ React.createElement("div", {
-										className: "h-full rounded-full bg-emerald-500 transition-all duration-500",
-										style: { width: `${Math.max(12, Math.min(100, row.sharePct * 2.5))}%` }
-									})
-								)
-							)
-						) : /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 py-4 text-center" }, "Belum ada data bidang tanah untuk filter ini.")
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"Cakupan: ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, tanahSummaryStats.satdikCount),
-						" / ", scopedSatdikList.length, " Satdik"
-					),
-					/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-semibold" }, "Legalitas SHP: ", tanahSummaryStats.shpPct, "%")
-				)
-			),
-
-			/* Kartu 5: Ringkasan Gedung & Bangunan Kampus */
-			/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-indigo-500/30 shadow-lg flex flex-col justify-between" },
-				/* @__PURE__ */ React.createElement("div", null,
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" },
-						/* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Ringkasan Gedung & Bangunan Kampus"),
+							onClick: () => { setJenjangFilter("ALL"); setSelectedSatdik("ALL"); setAupCampus("ALL"); },
+							className: `px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${jenjangFilter === "ALL" && selectedSatdik === "ALL" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
+						}, /* @__PURE__ */ React.createElement("span", null, "Semua (18)")),
 						/* @__PURE__ */ React.createElement("button", {
-							onClick: () => onNavigateTab("gedung"),
-							className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1"
-						},
-							/* @__PURE__ */ React.createElement("span", null, "Buka Menu Gedung"),
-							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" })
-						)
-					),
-					/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" },
-						`Rekapitulasi ${gedungSummaryStats.totalRecord.toLocaleString("id-ID")} data gedung (${gedungSummaryStats.totalUnit.toLocaleString("id-ID")} unit bangunan) pada ${gedungSummaryStats.satdikCount} Satdik (luas total ${Math.round(gedungSummaryStats.totalLuasM2).toLocaleString("id-ID")} m² / ${gedungSummaryStats.totalLuasHa} Ha).`
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-4 text-xs" },
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Akademik & Lab"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-indigo-400 font-bold text-xs sm:text-sm block mt-0.5" }, gedungSummaryStats.akademikCount, " Unit")
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Kantor & Penunjang"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-sky-400 font-bold text-xs sm:text-sm block mt-0.5" }, (gedungSummaryStats.kantorCount + gedungSummaryStats.penunjangCount), " Unit")
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Gedung Bertingkat"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								gedungSummaryStats.bertingkatCount, " Gd ",
-								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-normal text-slate-400" }, `(Maks ${gedungSummaryStats.maxLantai} Lt)`)
-							)
-						)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" },
-						gedungSummaryStats.topSatdikRows.length > 0 ? gedungSummaryStats.topSatdikRows.map((row) =>
-							/* @__PURE__ */ React.createElement("div", { key: row.satdikId, className: "space-y-1" },
-								/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" },
-									/* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" },
-										row.shortName, " ",
-										/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${row.unitCount} unit · ${Math.round(row.luasM2).toLocaleString("id-ID")} m²)`)
-									),
-									/* @__PURE__ */ React.createElement("span", { className: "font-bold text-indigo-400 flex-shrink-0" }, `${row.bertingkatCount} Bertingkat`)
-								),
-								/* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" },
-									/* @__PURE__ */ React.createElement("div", {
-										className: "h-full rounded-full bg-indigo-500 transition-all duration-500",
-										style: { width: `${Math.max(10, Math.min(100, row.sharePct))}%` }
-									})
-								)
-							)
-						) : /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 py-4 text-center" }, "Belum ada data gedung untuk filter ini.")
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"1 Lantai: ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-slate-200" }, gedungSummaryStats.satuLantaiCount),
-						" · Bertingkat: ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-indigo-400" }, gedungSummaryStats.bertingkatCount),
-						" Gd"
-					),
-					/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-semibold" }, `${gedungSummaryStats.satdikCount} Satdik Terdata`)
-				)
-			),
-
-			/* Kartu 6: Ringkasan Sarpras Pembelajaran & Praktik */
-			/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-purple-500/30 shadow-lg flex flex-col justify-between" },
-				/* @__PURE__ */ React.createElement("div", null,
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" },
-						/* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight" }, "Ringkasan Sarpras Pembelajaran & Praktik"),
+							onClick: () => { setJenjangFilter("Politeknik"); setSelectedSatdik("ALL"); setAupCampus("ALL"); },
+							className: `px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${jenjangFilter === "Politeknik" && selectedSatdik === "ALL" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
+						}, /* @__PURE__ */ React.createElement("span", null, "Politeknik (11)")),
 						/* @__PURE__ */ React.createElement("button", {
-							onClick: () => onNavigateTab("pembelajaran"),
-							className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1"
+							onClick: () => { setJenjangFilter("SUPM"); setSelectedSatdik("ALL"); setAupCampus("ALL"); },
+							className: `px-2.5 py-1 text-xs font-semibold rounded-md whitespace-nowrap transition-colors ${jenjangFilter === "SUPM" && selectedSatdik === "ALL" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
+						}, /* @__PURE__ */ React.createElement("span", null, "SUPM (7)"))
+					),
+					/* @__PURE__ */ React.createElement("select", {
+						value: selectedSatdik,
+						disabled: Boolean(lockedSatdik),
+						onChange: (e) => {
+							setSelectedSatdik(e.target.value);
+							setAupCampus("ALL");
 						},
-							/* @__PURE__ */ React.createElement("span", null, "Buka Pembelajaran"),
-							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" })
-						)
-					),
-					/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" },
-						`Rekapitulasi ${pembelajaranSummaryStats.totalUnit.toLocaleString("id-ID")} fasilitas akademik & vokasi pada ${pembelajaranSummaryStats.satdikCount} Satdik (luas ${pembelajaranSummaryStats.totalLuasM2.toLocaleString("id-ID")} m² · kapasitas ${pembelajaranSummaryStats.totalKapasitas.toLocaleString("id-ID")} taruna).`
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2 mb-4 text-xs" },
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Kelas & Perpus"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-purple-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${pembelajaranSummaryStats.totalKelas} Kls · ${pembelajaranSummaryStats.totalPerpus} Perp`
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "TEFA & Simulator"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${pembelajaranSummaryStats.totalTefa} TEFA · ${pembelajaranSummaryStats.totalSim} Sim`
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2 sm:p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Kapasitas Tampung"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								pembelajaranSummaryStats.totalKapasitas.toLocaleString("id-ID"), " Org"
-							)
-						)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" },
-						pembelajaranSummaryStats.categoryRows.map((cat) =>
-							/* @__PURE__ */ React.createElement("div", { key: cat.id, className: "space-y-1" },
-								/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" },
-									/* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" },
-										cat.label, " ",
-										/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${cat.count} unit · kap ${cat.kapasitas})`)
-									),
-									/* @__PURE__ */ React.createElement("span", { className: `font-bold ${cat.pctBaik >= 85 ? "text-emerald-400" : "text-amber-400"}` }, `${cat.pctBaik}% Baik`)
-								),
-								/* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" },
-									/* @__PURE__ */ React.createElement("div", {
-										className: `h-full rounded-full transition-all duration-500 ${cat.pctBaik >= 85 ? "bg-purple-500" : "bg-amber-500"}`,
-										style: { width: `${Math.min(100, cat.pctBaik)}%` }
-									})
-								)
-							)
-						)
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"Kondisi: ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, pembelajaranSummaryStats.kondisiBaik), " Baik · ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-amber-400" }, pembelajaranSummaryStats.kondisiRR), " RR · ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-rose-400" }, pembelajaranSummaryStats.kondisiRB), " RB"
-					),
-					/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-semibold" }, "Laik Fungsi: ", pembelajaranSummaryStats.pctBaik, "%")
-				)
-			)
-		),
-
-		/* Baris 3 Kartu Ringkasan Detail: Armada Kapal Latih & Profil Kelembagaan/Populasi Taruna */
-		/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-5" },
-			/* Kartu 7: Ringkasan Armada Kapal Latih & Riset Vokasi */
-			/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-6 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-amber-500/30 shadow-lg flex flex-col justify-between" },
-				/* @__PURE__ */ React.createElement("div", null,
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" },
-						/* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight flex items-center gap-2" },
-							/* @__PURE__ */ React.createElement(Ship, { className: "w-4 h-4 text-amber-400" }),
-							/* @__PURE__ */ React.createElement("span", null, "Ringkasan Armada Kapal Latih & Riset Vokasi")
-						),
-						/* @__PURE__ */ React.createElement("button", {
-							onClick: () => onNavigateTab("kapal"),
-							className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1"
-						},
-							/* @__PURE__ */ React.createElement("span", null, "Buka Menu Kapal"),
-							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" })
-						)
-					),
-					/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" },
-						`Rekapitulasi ${kapalSummaryStats.totalKapal.toLocaleString("id-ID")} unit kapal latih pada ${kapalSummaryStats.satdikCount} Satdik (tonase total ${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT · kru ${kapalSummaryStats.totalAbk} ABK · kapasitas BBM ${kapalSummaryStats.totalBbm.toLocaleString("id-ID")} Liter).`
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 text-xs" },
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Total Armada & GT"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-amber-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${kapalSummaryStats.totalKapal} Kapal (${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT)`
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Kondisi Baik (Aktif)"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${kapalSummaryStats.kondisiBaik} Unit (${kapalSummaryStats.pctBaik}%)`
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Rusak (RR / RB)"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-rose-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${kapalSummaryStats.kondisiRR} RR / ${kapalSummaryStats.kondisiRB} RB`
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Konstruksi Lambung"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-sky-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${kapalSummaryStats.fiberCount} Fiber · ${kapalSummaryStats.kayuCount} Kayu · ${kapalSummaryStats.besiCount} Baja`
-							)
-						)
-					),
-					/* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" },
-						kapalSummaryStats.topSatdikRows.length > 0 ? kapalSummaryStats.topSatdikRows.map((row) =>
-							/* @__PURE__ */ React.createElement("div", { key: row.satdikId, className: "space-y-1" },
-								/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" },
-									/* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" },
-										row.shortName, " ",
-										/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${row.kapalCount} kapal · ${row.totalGt.toLocaleString("id-ID")} GT · ${row.totalAbk} ABK)`)
-									),
-									/* @__PURE__ */ React.createElement("span", { className: `font-bold ${row.pctBaik >= 75 ? "text-emerald-400" : row.pctBaik >= 50 ? "text-amber-400" : "text-rose-400"}` },
-										`${row.baikCount}/${row.kapalCount} Baik (${row.pctBaik}%)`
-									)
-								),
-								/* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" },
-									/* @__PURE__ */ React.createElement("div", {
-										className: `h-full rounded-full transition-all duration-500 ${row.pctBaik >= 75 ? "bg-emerald-500" : row.pctBaik >= 50 ? "bg-amber-500" : "bg-rose-500"}`,
-										style: { width: `${Math.max(10, Math.min(100, row.pctBaik))}%` }
-									})
-								)
-							)
-						) : /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 py-4 text-center" }, "Belum ada data kapal latih untuk filter ini.")
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"Status BMN: ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, kapalSummaryStats.kondisiBaik), " Baik · ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-amber-400" }, kapalSummaryStats.kondisiRR), " RR · ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-rose-400" }, kapalSummaryStats.kondisiRB), " RB"
-					),
-					/* @__PURE__ */ React.createElement("span", { className: "text-amber-400 font-semibold" },
-						`Cakupan: ${kapalSummaryStats.satdikCount} Satdik · Total ${kapalSummaryStats.totalAbk} ABK`
+						className: "py-1.5 px-2.5 bg-slate-950 text-slate-200 text-xs rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500 font-semibold w-auto max-w-[200px]"
+					},
+						/* @__PURE__ */ React.createElement("option", { value: "ALL" }, "Fokus Kampus: Semua (18)"),
+						masterSatdik.map((s) => /* @__PURE__ */ React.createElement("option", { key: s.id, value: s.id }, s.shortName || s.name))
 					)
 				)
 			),
 
-			/* Kartu 8: Ringkasan Kelembagaan, Populasi Taruna & Tenaga Pendidik */
-			/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-6 bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-cyan-500/30 shadow-lg flex flex-col justify-between" },
-				/* @__PURE__ */ React.createElement("div", null,
-					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-1" },
-						/* @__PURE__ */ React.createElement("h3", { className: "text-base font-bold text-white tracking-tight flex items-center gap-2" },
-							/* @__PURE__ */ React.createElement(Users, { className: "w-4 h-4 text-cyan-400" }),
-							/* @__PURE__ */ React.createElement("span", null, "Ringkasan Populasi Taruna, Pendidik & Kelembagaan")
+			/* SUB-FILTER LOKASI POLITEKNIK AUP */
+			selectedSatdik === "poltek-aup" && /* @__PURE__ */ React.createElement("div", {
+				className: "bg-gradient-to-r from-cyan-950/80 via-slate-900 to-slate-900 border border-cyan-500/50 rounded-2xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shadow-md"
+			},
+				/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2.5 text-xs text-cyan-200 flex-1 min-w-0" },
+					/* @__PURE__ */ React.createElement("div", { className: "w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center flex-shrink-0" },
+						/* @__PURE__ */ React.createElement(MapPin, { className: "w-3.5 h-3.5" })
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "min-w-0" },
+						/* @__PURE__ */ React.createElement("div", { className: "font-bold text-white text-xs" },
+							"Politeknik AUP — ", aupCampus === "ALL" ? "3 Lokasi Kampus" : `Kampus ${aupCampus}`
 						),
+						/* @__PURE__ */ React.createElement("p", { className: "text-slate-300 text-[11px] truncate" },
+							aupCampus === "Jakarta" ? "Pasar Minggu, Jakarta Selatan · 7 Gedung Asrama"
+								: aupCampus === "Bogor" ? "Cikaret, Kota Bogor · 20 Kolam & 5 Gedung Asrama"
+								: aupCampus === "Serang" ? "Kasemen, Serang · 10 Tambak & 12 Gedung Asrama"
+								: "Filter sub-lokasi kampus Jakarta, Bogor, atau Serang."
+						)
+					)
+				),
+				/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-shrink-0 self-start lg:self-center" },
+					/* @__PURE__ */ React.createElement(AupCampusFilter, {
+						selectedCampus: aupCampus,
+						onSelectCampus: setAupCampus,
+						counts: { all: 24, jakarta: 7, bogor: 5, serang: 12 }
+					})
+				)
+			),
+
+			/* BANNER PERINGATAN DINI RINGKAS */
+			urgentAssets.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "bg-gradient-to-r from-rose-950/70 via-rose-900/40 to-slate-900/80 border border-rose-500/50 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md" },
+				/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 min-w-0" },
+					/* @__PURE__ */ React.createElement("div", { className: "w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center flex-shrink-0 text-rose-400" },
+						/* @__PURE__ */ React.createElement(ShieldAlert, { className: "w-4 h-4" })
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "min-w-0" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2" },
+							/* @__PURE__ */ React.createElement("span", { className: "font-bold text-rose-300 text-xs sm:text-sm" }, `${urgentAssets.length} Sarpras Rusak Berat / Kritis`),
+							/* @__PURE__ */ React.createElement("span", { className: "px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40" }, "Perlu Atensi")
+						),
+						/* @__PURE__ */ React.createElement("p", { className: "text-slate-300 text-[11px] truncate mt-0.5" },
+							"Prioritas: ",
+							/* @__PURE__ */ React.createElement("span", { className: "font-semibold text-white" }, urgentAssets[0]?.name),
+							` (${urgentAssets[0]?.satdikName})`
+						)
+					)
+				),
+				/* @__PURE__ */ React.createElement("button", {
+					onClick: () => onNavigateTab("maintenance"),
+					className: "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-sm transition-colors whitespace-nowrap self-start sm:self-center"
+				},
+					/* @__PURE__ */ React.createElement("span", null, "Tinjau Aset Kritis"),
+					/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" })
+				)
+			),
+
+			/* 2. EMPAT KPI INTI EKSEKUTIF */
+			/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4" },
+				/* KPI 1: Total Aset Sarpras */
+				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-cyan-500/50 transition-all shadow-md group" },
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
+						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-semibold uppercase tracking-wider" }, "Total Aset Sarpras"),
+						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center" },
+							/* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4" })
+						)
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "mt-2.5" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-1.5" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-white" }, totalAssets.toLocaleString("id-ID")),
+							/* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" }, "Unit")
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-cyan-400/90 mt-0.5 truncate" },
+							`${tarunaSummary.totalSatdik} Satdik · Utilisasi ${avgUtilization || 0}%`
+						)
+					)
+				),
+
+				/* KPI 2: Indeks Kelayakan & Kondisi Baik */
+				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-emerald-500/50 transition-all shadow-md group" },
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
+						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-semibold uppercase tracking-wider" }, "Indeks Kelayakan (IKSP)"),
+						/* @__PURE__ */ React.createElement("div", { className: `w-8 h-8 rounded-lg ${isTargetAchieved ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400"} flex items-center justify-center` },
+							/* @__PURE__ */ React.createElement(CheckCircle2, { className: "w-4 h-4" })
+						)
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "mt-2.5" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2" },
+							/* @__PURE__ */ React.createElement("span", { className: `text-2xl font-black ${isTargetAchieved ? "text-emerald-400" : "text-amber-400"}` }, `${avgConditionScore}%`),
+							/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400" }, `Target ${NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan}%`)
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5 truncate" },
+							`${conditionCounts["Baik"]} unit baik (${conditionPercentages.baik}%)`
+						)
+					)
+				),
+
+				/* KPI 3: Populasi Taruna & Pendidik */
+				/* @__PURE__ */ React.createElement("div", {
+					onClick: () => onNavigateTab("map"),
+					className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-sky-500/50 transition-all shadow-md group cursor-pointer"
+				},
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
+						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-semibold uppercase tracking-wider" }, "Populasi Vokasi"),
+						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center" },
+							/* @__PURE__ */ React.createElement(Users, { className: "w-4 h-4" })
+						)
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "mt-2.5" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-1.5" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-sky-400" }, tarunaSummary.totalTaruna.toLocaleString("id-ID")),
+							/* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" }, "Taruna")
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5 truncate" },
+							`${tarunaSummary.totalDosen.toLocaleString("id-ID")} Pendidik (1:${tarunaSummary.rasioDosenTaruna}) · ${tarunaSummary.prodiCount} Prodi`
+						)
+					)
+				),
+
+				/* KPI 4: Rusak Berat / Perlu Atensi */
+				/* @__PURE__ */ React.createElement("div", {
+					onClick: () => onNavigateTab("maintenance"),
+					className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-rose-500/50 transition-all shadow-md group cursor-pointer"
+				},
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
+						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-semibold uppercase tracking-wider" }, "Rusak Berat (Kritis)"),
+						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center" },
+							/* @__PURE__ */ React.createElement(AlertTriangle, { className: "w-4 h-4" })
+						)
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "mt-2.5" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-1.5" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-rose-400" }, conditionCounts["Rusak Berat"]),
+							/* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" }, `Unit (${conditionPercentages.rusakBerat}%)`)
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-rose-400/90 mt-0.5 truncate" },
+							`${conditionCounts["Rusak Ringan"]} rusak ringan · ${asramaSummaryStats.renovCount} asrama renovasi`
+						)
+					)
+				)
+			),
+
+			/* 3. STRIP PINTASAN CEPAT 7 MODUL SARPRAS */
+			/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5" },
+				quickModules.map((mod) => {
+					const IconComp = mod.icon;
+					return /* @__PURE__ */ React.createElement("div", {
+						key: mod.id,
+						onClick: () => onNavigateTab(mod.id),
+						className: `${mod.spanMobile ? "col-span-2 sm:col-span-1 lg:col-span-1 " : ""}bg-slate-800/85 rounded-xl p-3 border border-slate-700/70 ${mod.hoverBorder} transition-all shadow-sm group cursor-pointer flex flex-col justify-between`
+					},
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-1.5" },
+							/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5 min-w-0" },
+								/* @__PURE__ */ React.createElement("div", { className: `w-6 h-6 rounded-md ${mod.iconBg} flex items-center justify-center flex-shrink-0` },
+									/* @__PURE__ */ React.createElement(IconComp, { className: "w-3.5 h-3.5" })
+								),
+								/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-semibold text-slate-300 truncate" }, mod.label)
+							),
+							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3 h-3 text-slate-500 group-hover:text-cyan-400 flex-shrink-0 transition-colors" })
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "mt-2" },
+							/* @__PURE__ */ React.createElement("div", { className: `text-base font-black leading-tight ${mod.valueCls}` }, mod.value),
+							/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 mt-0.5 truncate" }, mod.sub)
+						)
+					);
+				})
+			),
+
+			/* 4. TIGA PANEL VISUALISASI ANALITIK DALAM SATU BARIS */
+			/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5" },
+				/* Panel 1: Doughnut Kondisi BMN */
+				/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 shadow-lg flex flex-col justify-between" },
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-2" },
+						/* @__PURE__ */ React.createElement("h3", { className: "text-sm sm:text-base font-bold text-white tracking-tight" }, "Komposisi Kondisi BMN"),
+						/* @__PURE__ */ React.createElement("span", { className: "text-xs text-cyan-400 font-semibold" }, `${totalAssets} Unit`)
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "h-56 relative flex items-center justify-center my-1" },
+						/* @__PURE__ */ React.createElement(Doughnut, { data: donutData, options: donutOptions }),
+						/* @__PURE__ */ React.createElement("div", { className: "absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-10" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-white" }, `${conditionPercentages.baik}%`),
+							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-emerald-400 font-semibold uppercase tracking-wider" }, "Layak")
+						)
+					),
+					/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-1.5 pt-2.5 border-t border-slate-700/60 text-center" },
+						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 py-1.5 px-2 rounded-lg border border-slate-800" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 block" }, "Baik"),
+							/* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-emerald-400" }, conditionCounts["Baik"])
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 py-1.5 px-2 rounded-lg border border-slate-800" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 block" }, "Ringan"),
+							/* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-sky-400" }, conditionCounts["Rusak Ringan"])
+						),
+						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 py-1.5 px-2 rounded-lg border border-slate-800" },
+							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 block" }, "Berat"),
+							/* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-rose-400" }, conditionCounts["Rusak Berat"])
+						)
+					)
+				),
+
+				/* Panel 2: Bar Peringkat IKSP Satdik */
+				/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 shadow-lg flex flex-col justify-between" },
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between mb-2" },
+						/* @__PURE__ */ React.createElement("h3", { className: "text-sm sm:text-base font-bold text-white tracking-tight" }, "Peringkat IKSP Satdik"),
 						/* @__PURE__ */ React.createElement("button", {
 							onClick: () => onNavigateTab("map"),
-							className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-1"
+							className: "text-xs text-cyan-400 hover:text-cyan-300 font-medium inline-flex items-center gap-0.5"
 						},
-							/* @__PURE__ */ React.createElement("span", null, "Peta Sebaran Kampus"),
+							/* @__PURE__ */ React.createElement("span", null, "Peta"),
 							/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3.5 h-3.5" })
 						)
 					),
-					/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mb-3" },
-						`Rekapitulasi ${tarunaSummary.totalSatdik} Satuan Pendidikan Vokasi KP (${tarunaSummary.ptCount} Pendidikan Tinggi & ${tarunaSummary.supmCount} SUPM) dengan ${tarunaSummary.prodiCount} Program Studi di ${tarunaSummary.regionCount} kawasan regional.`
+					/* @__PURE__ */ React.createElement("div", { className: "h-64" },
+						/* @__PURE__ */ React.createElement(Bar, { data: barData, options: barOptions })
 					),
-					/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 text-xs" },
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Total Taruna / Siswa"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${tarunaSummary.totalTaruna.toLocaleString("id-ID")} Orang`
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-[11px] text-slate-400 pt-2.5 border-t border-slate-700/60" },
+						/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2.5" },
+							/* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1" },
+								/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-emerald-500" }),
+								/* @__PURE__ */ React.createElement("span", null, "≥85%")
+							),
+							/* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1" },
+								/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-sky-500" }),
+								/* @__PURE__ */ React.createElement("span", null, "75–84%")
+							),
+							/* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-1" },
+								/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-amber-500" }),
+								/* @__PURE__ */ React.createElement("span", null, "<75%")
 							)
 						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Pendidikan Tinggi / SUPM"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-sky-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${tarunaSummary.ptTaruna.toLocaleString("id-ID")} PT · ${tarunaSummary.supmTaruna.toLocaleString("id-ID")} SUPM`
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Dosen & Guru Vokasi"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${tarunaSummary.totalDosen.toLocaleString("id-ID")} Pendidik (1:${tarunaSummary.rasioDosenTaruna})`
-							)
-						),
-						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 p-2.5 rounded-xl border border-slate-800" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-slate-400 text-[10px] sm:text-[11px] block truncate" }, "Akreditasi Unggul & A"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-amber-400 font-bold text-xs sm:text-sm block mt-0.5" },
-								`${tarunaSummary.akredUnggul} Unggul · ${tarunaSummary.akredA} A · ${tarunaSummary.akredBaikSekali} BS`
-							)
+						/* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-semibold" }, `Rata-rata ${avgConditionScore}%`)
+					)
+				),
+
+				/* Panel 3: Kelayakan Bidang Vokasi (Toggle Radar / Daftar tanpa duplikasi) */
+				/* @__PURE__ */ React.createElement("div", { className: "lg:col-span-4 bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 shadow-lg flex flex-col justify-between" },
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 mb-2" },
+						/* @__PURE__ */ React.createElement("h3", { className: "text-sm sm:text-base font-bold text-white tracking-tight truncate" }, "Kelayakan Bidang Vokasi"),
+						/* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center bg-slate-950/80 p-0.5 rounded-lg border border-slate-800 flex-shrink-0" },
+							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
+								onClick: () => setBidangView("radar"),
+								className: `px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors ${bidangView === "radar" ? "bg-cyan-600 text-white" : "text-slate-400 hover:text-slate-200"}`
+							}, /* @__PURE__ */ React.createElement("span", null, "Radar")),
+							/* @__PURE__ */ React.createElement("button", {
+								type: "button",
+								onClick: () => setBidangView("list"),
+								className: `px-2 py-0.5 text-[11px] font-semibold rounded-md transition-colors ${bidangView === "list" ? "bg-cyan-600 text-white" : "text-slate-400 hover:text-slate-200"}`
+							}, /* @__PURE__ */ React.createElement("span", null, "Daftar"))
 						)
 					),
-					/* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" },
-						tarunaSummary.topTarunaRows.map((row) =>
-							/* @__PURE__ */ React.createElement("div", { key: row.satdikId, className: "space-y-1" },
+					bidangView === "radar" ? /* @__PURE__ */ React.createElement("div", { className: "h-64" },
+						/* @__PURE__ */ React.createElement(Radar, { data: radarData, options: radarOptions })
+					) : /* @__PURE__ */ React.createElement("div", { className: "h-64 overflow-y-auto pr-1 space-y-2 py-1" },
+						SARPRAS_CATEGORIES.map((cat) => {
+							const data = categoryBreakdown[cat.id] || { count: 0, avgScore: 0 };
+							const score = Math.round(data.avgScore);
+							const isTargetMet = score >= NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan;
+							return /* @__PURE__ */ React.createElement("div", { key: cat.id, className: "space-y-1" },
 								/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-xs" },
-									/* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" },
-										row.shortName, " ",
-										/* @__PURE__ */ React.createElement("span", { className: "text-[11px] text-slate-400 font-normal" }, `(${row.type} · Akreditasi ${row.akreditasi} · ${row.prodiCount} Prodi)`)
+									/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5 min-w-0 pr-2" },
+										/* @__PURE__ */ React.createElement("span", {
+											className: "w-2 h-2 rounded-full flex-shrink-0",
+											style: { backgroundColor: cat.color }
+										}),
+										/* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate" }, cat.name)
 									),
-									/* @__PURE__ */ React.createElement("span", { className: "font-bold text-cyan-400 flex-shrink-0" },
-										`${row.tarunaCount.toLocaleString("id-ID")} Taruna · ${row.dosenCount} Dosen`
-									)
+									/* @__PURE__ */ React.createElement("span", { className: `font-bold flex-shrink-0 ${isTargetMet ? "text-emerald-400" : "text-amber-400"}` }, `${score}%`)
 								),
 								/* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" },
 									/* @__PURE__ */ React.createElement("div", {
-										className: "h-full rounded-full bg-cyan-500 transition-all duration-500",
-										style: { width: `${Math.max(12, Math.min(100, row.pctShare * 4.5))}%` }
+										className: `h-full rounded-full transition-all duration-500 ${isTargetMet ? "bg-emerald-500" : "bg-amber-500"}`,
+										style: { width: `${Math.min(100, score)}%` }
 									})
 								)
-							)
-						)
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-3 mt-4 border-t border-slate-700/60" },
-					/* @__PURE__ */ React.createElement("span", null,
-						"Kelembagaan: ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-cyan-400" }, tarunaSummary.ptCount), " Politeknik/Akademi · ",
-						/* @__PURE__ */ React.createElement("strong", { className: "text-sky-400" }, tarunaSummary.supmCount), " SUPM"
+							);
+						})
 					),
-					/* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-semibold" },
-						`${tarunaSummary.prodiCount} Program Studi Aktif`
-					)
-				)
-			)
-		),
-
-		/* Tabel Matriks Rekapitulasi Terpadu 7 Modul Sarpras per Satuan Pendidikan */
-		/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-slate-700/80 shadow-lg" },
-			/* @__PURE__ */ React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4" },
-				/* @__PURE__ */ React.createElement("div", null,
-					/* @__PURE__ */ React.createElement("h3", { className: "text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2" },
-						/* @__PURE__ */ React.createElement(Layers, { className: "w-5 h-5 text-cyan-400" }),
-						/* @__PURE__ */ React.createElement("span", null, "Matriks Rekapitulasi Terpadu Seluruh Modul Sarpras per Satuan Pendidikan")
-					),
-					/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mt-0.5" },
-						"Ringkasan lintas modul mencakup Tanah & Lahan, Gedung & Bangunan, Asrama Taruna, Sarpras Pembelajaran, Tambak & Kolam, Kapal Latih, dan Standar Prodi."
-					)
-				),
-				/* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-1.5 text-[11px]" },
-					/* @__PURE__ */ React.createElement("span", { className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 font-semibold" },
-						`${crossModuleSatdikMatrix.length} Satuan Pendidikan`
-					),
-					/* @__PURE__ */ React.createElement("span", { className: "px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-emerald-300 font-semibold" },
-						"7 Modul Sarpras Terintegrasi"
+					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-[11px] text-slate-400 pt-2.5 border-t border-slate-700/60" },
+						/* @__PURE__ */ React.createElement("span", null,
+							"Memenuhi Target: ",
+							/* @__PURE__ */ React.createElement("strong", { className: "text-emerald-400" }, `${targetMetBidangCount}/${SARPRAS_CATEGORIES.length}`)
+						),
+						/* @__PURE__ */ React.createElement("span", { className: "text-emerald-400 font-semibold" }, `Standar ≥${NATIONAL_SARPRAS_TARGETS.targetIndeksKelayakan}%`)
 					)
 				)
 			),
-			/* @__PURE__ */ React.createElement("div", { className: "overflow-x-auto rounded-xl border border-slate-700/70" },
-				/* @__PURE__ */ React.createElement("table", { className: "w-full text-left border-collapse text-xs" },
-					/* @__PURE__ */ React.createElement("thead", null,
-						/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/95 text-slate-300 border-b border-slate-700 text-[11px] uppercase tracking-wider" },
-							/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 font-bold" }, "Satuan Pendidikan"),
-							/* @__PURE__ */ React.createElement("th", { className: "py-3 px-2.5 font-bold text-right" }, "Taruna / Dosen"),
-							/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("tanah"), className: "py-3 px-2.5 font-bold text-right cursor-pointer hover:text-emerald-400 transition-colors" }, "Tanah & Lahan"),
-							/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("gedung"), className: "py-3 px-2.5 font-bold text-right cursor-pointer hover:text-indigo-400 transition-colors" }, "Gedung & Bangunan"),
-							/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("asrama"), className: "py-3 px-2.5 font-bold text-right cursor-pointer hover:text-blue-400 transition-colors" }, "Asrama Taruna"),
-							/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("pembelajaran"), className: "py-3 px-2.5 font-bold text-right cursor-pointer hover:text-purple-400 transition-colors" }, "Pembelajaran"),
-							/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("tambak"), className: "py-3 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Tambak & Kolam"),
-							/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("kapal"), className: "py-3 px-2.5 font-bold text-right cursor-pointer hover:text-amber-400 transition-colors" }, "Kapal Latih"),
-							/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("standar"), className: "py-3 px-2.5 font-bold text-right cursor-pointer hover:text-emerald-400 transition-colors" }, "Standar Prodi"),
-							/* @__PURE__ */ React.createElement("th", { className: "py-3 px-3 font-bold text-center" }, "IKSP")
+
+			/* 5. PANEL REKAPITULASI TERPADU (SWITCHER: MATRIKS SATDIK vs SOROTAN 8 MODUL) */
+			/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-4 sm:p-5 border border-slate-700/80 shadow-lg" },
+				/* @__PURE__ */ React.createElement("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4" },
+					/* @__PURE__ */ React.createElement("div", null,
+						/* @__PURE__ */ React.createElement("h3", { className: "text-sm sm:text-base font-bold text-white tracking-tight flex items-center gap-2" },
+							/* @__PURE__ */ React.createElement(Layers, { className: "w-4 h-4 text-cyan-400 flex-shrink-0" }),
+							/* @__PURE__ */ React.createElement("span", null,
+								detailTab === "matrix"
+									? "Matriks Rekapitulasi Sarpras per Satuan Pendidikan"
+									: "Sorotan Kinerja & Prioritas per Modul Sarpras"
+							)
+						),
+						/* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 mt-0.5" },
+							detailTab === "matrix"
+								? "Klik judul kolom modul untuk membuka halaman detail masing-masing sarpras."
+								: "Ringkasan metrik inti dan 3 kampus prioritas pada setiap modul."
 						)
 					),
-					/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800/80" },
-						crossModuleSatdikMatrix.map((row) =>
-							/* @__PURE__ */ React.createElement("tr", {
-								key: row.satdik.id,
-								className: "hover:bg-slate-800/70 transition-colors"
-							},
-								/* Satuan Pendidikan */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-3 font-semibold text-white whitespace-nowrap" },
-									/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" },
+					/* @__PURE__ */ React.createElement("div", { className: "inline-flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 self-start sm:self-center flex-shrink-0" },
+						/* @__PURE__ */ React.createElement("button", {
+							type: "button",
+							onClick: () => setDetailTab("matrix"),
+							className: `px-3 py-1 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${detailTab === "matrix" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
+						}, /* @__PURE__ */ React.createElement("span", null, `Matriks Kampus (${crossModuleSatdikMatrix.length})`)),
+						/* @__PURE__ */ React.createElement("button", {
+							type: "button",
+							onClick: () => setDetailTab("modules"),
+							className: `px-3 py-1 text-xs font-semibold rounded-lg whitespace-nowrap transition-colors ${detailTab === "modules" ? "bg-cyan-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"}`
+						}, /* @__PURE__ */ React.createElement("span", null, "Sorotan Modul (8)"))
+					)
+				),
+
+				detailTab === "matrix" ? /* @__PURE__ */ React.createElement("div", { className: "overflow-x-auto rounded-xl border border-slate-700/70" },
+					/* @__PURE__ */ React.createElement("table", { className: "w-full text-left border-collapse text-xs" },
+						/* @__PURE__ */ React.createElement("thead", null,
+							/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/95 text-slate-300 border-b border-slate-700 text-[11px] uppercase tracking-wider" },
+								/* @__PURE__ */ React.createElement("th", { className: "py-2.5 px-3 font-bold" }, "Satuan Pendidikan"),
+								/* @__PURE__ */ React.createElement("th", { className: "py-2.5 px-2.5 font-bold text-right" }, "Taruna"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("tanah"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-emerald-400 transition-colors" }, "Tanah"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("gedung"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-indigo-400 transition-colors" }, "Gedung"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("asrama"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-blue-400 transition-colors" }, "Asrama"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("pembelajaran"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-purple-400 transition-colors" }, "Pembelajaran"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("tambak"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Tambak"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("kapal"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-amber-400 transition-colors" }, "Kapal"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("standar"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-emerald-400 transition-colors" }, "Standar"),
+								/* @__PURE__ */ React.createElement("th", { className: "py-2.5 px-3 font-bold text-center" }, "IKSP")
+							)
+						),
+						/* @__PURE__ */ React.createElement("tbody", { className: "divide-y divide-slate-800/80" },
+							crossModuleSatdikMatrix.map((row) =>
+								/* @__PURE__ */ React.createElement("tr", {
+									key: row.satdik.id,
+									className: "hover:bg-slate-800/70 transition-colors"
+								},
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-3 font-semibold text-white whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" },
+											/* @__PURE__ */ React.createElement("span", {
+												className: `w-2 h-2 rounded-full flex-shrink-0 ${row.satdik.type === "SUPM" ? "bg-amber-400" : "bg-cyan-400"}`
+											}),
+											/* @__PURE__ */ React.createElement("div", null,
+												/* @__PURE__ */ React.createElement("div", { className: "text-xs font-bold text-white" }, row.satdik.shortName || row.satdik.name),
+												/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 font-normal" }, `${row.satdik.provinsi} · Akr. ${row.satdik.akreditasi || "-"}`)
+											)
+										)
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										/* @__PURE__ */ React.createElement("div", { className: "font-bold text-slate-200" }, (row.satdik.tarunaCount || 0).toLocaleString("id-ID")),
+										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.satdik.dosenCount || 0} Pendidik`)
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										row.tanahBidang > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-emerald-400" }, `${row.tanahLuasHa.toLocaleString("id-ID")} Ha`),
+											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.tanahBidang} Bdg`)
+										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										row.gedungUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-indigo-400" }, `${row.gedungUnit} Unit`),
+											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.gedungLuasM2.toLocaleString("id-ID")} m²`)
+										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										row.asramaGedung > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+											/* @__PURE__ */ React.createElement("div", { className: `font-bold ${row.asramaRatio >= 90 ? "text-emerald-400" : "text-amber-400"}` }, `${row.asramaKapAktif.toLocaleString("id-ID")} Org`),
+											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.asramaGedung} Gd (${row.asramaRatio}%)`)
+										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										row.pembelajaranUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-purple-400" }, `${row.pembelajaranUnit} Ruang`),
+											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `Kap. ${row.pembelajaranKapasitas.toLocaleString("id-ID")}`)
+										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										row.tambakUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-cyan-400" }, `${row.tambakUnit} Unit`),
+											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.tambakLuasHa.toLocaleString("id-ID")} Ha`)
+										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										row.kapalUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-amber-400" }, `${row.kapalUnit} Kapal`),
+											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.kapalGt.toLocaleString("id-ID")} GT · ${row.kapalBaik} Baik`)
+										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
+										row.standarPct !== null ? /* @__PURE__ */ React.createElement(React.Fragment, null,
+											/* @__PURE__ */ React.createElement("div", { className: `font-bold ${row.standarPct >= 40 ? "text-emerald-400" : "text-amber-400"}` }, `${row.standarPct}%`),
+											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.standarRumpun} Rumpun`)
+										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
+									),
+									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-3 text-center whitespace-nowrap" },
 										/* @__PURE__ */ React.createElement("span", {
-											className: `w-2 h-2 rounded-full flex-shrink-0 ${row.satdik.type === "SUPM" ? "bg-amber-400" : "bg-cyan-400"}`
-										}),
-										/* @__PURE__ */ React.createElement("div", null,
-											/* @__PURE__ */ React.createElement("div", { className: "text-xs font-bold text-white" }, row.satdik.shortName || row.satdik.name),
-											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 font-normal" }, `${row.satdik.provinsi} · Akreditasi ${row.satdik.akreditasi || "-"}`)
+											className: `inline-flex items-center px-2 py-0.5 rounded-md text-xs font-black ${
+												row.ikspScore >= 85
+													? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+													: row.ikspScore >= 75
+														? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
+														: "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+											}`
+										}, `${row.ikspScore}%`)
+									)
+								)
+							)
+						),
+						/* @__PURE__ */ React.createElement("tfoot", null,
+							/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/95 border-t-2 border-slate-700 text-xs font-bold text-white" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-3" }, `TOTAL (${tarunaSummary.totalSatdik} SATDIK)`),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-cyan-300" },
+									`${tarunaSummary.totalTaruna.toLocaleString("id-ID")} (${tarunaSummary.totalDosen} Dsn)`
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-emerald-400" },
+									`${tanahSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha`
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-indigo-400" },
+									`${gedungSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-blue-400" },
+									`${asramaSummaryStats.kapasitasAktif.toLocaleString("id-ID")} Org`
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-purple-400" },
+									`${pembelajaranSummaryStats.totalUnit.toLocaleString("id-ID")} Ruang`
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-cyan-400" },
+									`${tambakSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-amber-400" },
+									`${kapalSummaryStats.totalKapal} Kapal`
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-emerald-400" },
+									standarSummaryStats.hasData ? `${standarSummaryStats.pctTotal}%` : "—"
+								),
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-3 text-center text-cyan-400" }, `${avgConditionScore}%`)
+							)
+						)
+					)
+				) : /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5" },
+					[
+						{
+							id: "asrama",
+							title: "Asrama Taruna",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "Aktif", val: `${asramaSummaryStats.digunakanCount}/${asramaSummaryStats.totalGedung} Gd`, cls: "text-emerald-400" },
+								{ label: "Daya Tampung", val: `${asramaSummaryStats.ratio}%`, cls: asramaSummaryStats.ratio >= 90 ? "text-emerald-400" : "text-amber-400" }
+							],
+							rows: asramaSummaryStats.priorityRows.slice(0, 3).map((r) => ({
+								key: r.satdikId,
+								name: r.shortName,
+								val: `${r.ratio}%`,
+								pct: r.ratio,
+								cls: r.ratio >= 90 ? "text-emerald-400" : r.ratio < 60 ? "text-rose-400" : "text-amber-400",
+								bar: r.ratio >= 90 ? "bg-emerald-500" : r.ratio < 60 ? "bg-rose-500" : "bg-amber-500"
+							})),
+							footer: `${asramaSummaryStats.memadaiCount} Memadai · ${asramaSummaryStats.defisitCount} Defisit`
+						},
+						{
+							id: "standar",
+							title: "Standar Minimal Prodi",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "Prasarana", val: `${standarSummaryStats.pctPrasarana}%`, cls: "text-sky-400" },
+								{ label: "Sarana", val: `${standarSummaryStats.pctSarana}%`, cls: "text-amber-400" }
+							],
+							rows: standarSummaryStats.rumpunRows.slice(0, 3).map((rb) => ({
+								key: rb.id,
+								name: rb.nama,
+								val: `${rb.pct}%`,
+								pct: rb.pct,
+								cls: rb.pct >= 40 ? "text-emerald-400" : "text-amber-400",
+								bar: rb.pct >= 40 ? "bg-emerald-500" : "bg-cyan-500"
+							})),
+							footer: standarSummaryStats.hasData ? `Rata-rata ${standarSummaryStats.pctTotal}% (${standarSummaryStats.bidangCount} Rumpun)` : "Khusus Jenjang PT"
+						},
+						{
+							id: "tambak",
+							title: "Tambak & Kolam",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "Tambak / Kolam", val: `${tambakSummaryStats.jumlahTambak} / ${tambakSummaryStats.jumlahKolam}`, cls: "text-cyan-400" },
+								{ label: "Laik Operasi", val: `${tambakSummaryStats.pctBaik}%`, cls: "text-emerald-400" }
+							],
+							rows: tambakSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
+								key: r.satdikId,
+								name: `${r.shortName} (${r.luasHa} Ha)`,
+								val: `${r.pctBaik}%`,
+								pct: r.pctBaik,
+								cls: r.pctBaik >= 85 ? "text-emerald-400" : "text-amber-400",
+								bar: r.pctBaik >= 85 ? "bg-emerald-500" : "bg-amber-500"
+							})),
+							footer: `${tambakSummaryStats.kondisiBaik} Baik · ${tambakSummaryStats.kondisiRR} RR · ${tambakSummaryStats.kondisiRB} RB`
+						},
+						{
+							id: "tanah",
+							title: "Tanah & Lahan BMN",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "Total Luas", val: `${tanahSummaryStats.totalLuasHa} Ha`, cls: "text-emerald-400" },
+								{ label: "Legalitas SHP", val: `${tanahSummaryStats.shpPct}%`, cls: "text-cyan-400" }
+							],
+							rows: tanahSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
+								key: r.satdikId,
+								name: `${r.shortName} (${r.luasHa} Ha)`,
+								val: `${r.pctShp}% SHP`,
+								pct: r.pctShp,
+								cls: "text-emerald-400",
+								bar: "bg-emerald-500"
+							})),
+							footer: `${tanahSummaryStats.totalBidang} Bidang · ${tanahSummaryStats.satdikCount} Satdik`
+						},
+						{
+							id: "gedung",
+							title: "Gedung & Bangunan",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "Akademik", val: `${gedungSummaryStats.akademikCount} Unit`, cls: "text-indigo-400" },
+								{ label: "Bertingkat", val: `${gedungSummaryStats.bertingkatCount} Gd`, cls: "text-emerald-400" }
+							],
+							rows: gedungSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
+								key: r.satdikId,
+								name: `${r.shortName} (${r.unitCount} unit)`,
+								val: `${r.bertingkatCount} Lt>1`,
+								pct: Math.max(12, Math.min(100, r.sharePct * 2)),
+								cls: "text-indigo-400",
+								bar: "bg-indigo-500"
+							})),
+							footer: `Total Luas ${Math.round(gedungSummaryStats.totalLuasM2).toLocaleString("id-ID")} m²`
+						},
+						{
+							id: "pembelajaran",
+							title: "Sarpras Pembelajaran",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "Kelas / Perpus", val: `${pembelajaranSummaryStats.totalKelas} / ${pembelajaranSummaryStats.totalPerpus}`, cls: "text-purple-400" },
+								{ label: "TEFA / Sim", val: `${pembelajaranSummaryStats.totalTefa} / ${pembelajaranSummaryStats.totalSim}`, cls: "text-cyan-400" }
+							],
+							rows: [
+								{ key: "kelas", name: `Kelas (${pembelajaranSummaryStats.totalKelas})`, val: `${pembelajaranSummaryStats.categoryRows[0]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[0]?.pctBaik || 0, cls: "text-purple-400", bar: "bg-purple-500" },
+								{ key: "tefa", name: `TEFA (${pembelajaranSummaryStats.totalTefa})`, val: `${pembelajaranSummaryStats.categoryRows[2]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[2]?.pctBaik || 0, cls: "text-purple-400", bar: "bg-purple-500" },
+								{ key: "sim", name: `Simulator (${pembelajaranSummaryStats.totalSim})`, val: `${pembelajaranSummaryStats.categoryRows[3]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[3]?.pctBaik || 0, cls: "text-purple-400", bar: "bg-purple-500" }
+							],
+							footer: `Kapasitas ${pembelajaranSummaryStats.totalKapasitas.toLocaleString("id-ID")} Org · ${pembelajaranSummaryStats.pctBaik}% Baik`
+						},
+						{
+							id: "kapal",
+							title: "Armada Kapal Latih",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "Tonase Total", val: `${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT`, cls: "text-amber-400" },
+								{ label: "Kondisi Baik", val: `${kapalSummaryStats.pctBaik}%`, cls: "text-emerald-400" }
+							],
+							rows: kapalSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
+								key: r.satdikId,
+								name: `${r.shortName} (${r.kapalCount} kpl)`,
+								val: `${r.pctBaik}%`,
+								pct: r.pctBaik,
+								cls: r.pctBaik >= 75 ? "text-emerald-400" : "text-amber-400",
+								bar: r.pctBaik >= 75 ? "bg-emerald-500" : "bg-amber-500"
+							})),
+							footer: `${kapalSummaryStats.kondisiBaik} Baik · ${kapalSummaryStats.kondisiRR} RR · ${kapalSummaryStats.kondisiRB} RB`
+						},
+						{
+							id: "map",
+							title: "Populasi & Kelembagaan",
+							border: "border-slate-700/80",
+							pills: [
+								{ label: "PT / SUPM", val: `${tarunaSummary.ptTaruna.toLocaleString("id-ID")} / ${tarunaSummary.supmTaruna.toLocaleString("id-ID")}`, cls: "text-sky-400" },
+								{ label: "Akred. Unggul/A", val: `${tarunaSummary.akredUnggul + tarunaSummary.akredA} Kampus`, cls: "text-amber-400" }
+							],
+							rows: tarunaSummary.topTarunaRows.slice(0, 3).map((r) => ({
+								key: r.satdikId,
+								name: r.shortName,
+								val: `${r.tarunaCount.toLocaleString("id-ID")}`,
+								pct: Math.max(14, Math.min(100, r.pctShare * 4.5)),
+								cls: "text-cyan-400",
+								bar: "bg-cyan-500"
+							})),
+							footer: `${tarunaSummary.ptCount} PT · ${tarunaSummary.supmCount} SUPM · ${tarunaSummary.prodiCount} Prodi`
+						}
+					].map((card) =>
+						/* @__PURE__ */ React.createElement("div", {
+							key: card.id,
+							className: `bg-slate-900/50 rounded-xl p-3.5 border ${card.border} flex flex-col justify-between`
+						},
+							/* @__PURE__ */ React.createElement("div", null,
+								/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-2 mb-2.5" },
+									/* @__PURE__ */ React.createElement("h4", { className: "text-xs sm:text-sm font-bold text-white truncate" }, card.title),
+									/* @__PURE__ */ React.createElement("button", {
+										type: "button",
+										onClick: () => onNavigateTab(card.id),
+										className: "text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold inline-flex items-center gap-0.5 flex-shrink-0"
+									},
+										/* @__PURE__ */ React.createElement("span", null, "Detail"),
+										/* @__PURE__ */ React.createElement(ChevronRight, { className: "w-3 h-3" })
+									)
+								),
+								/* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-1.5 mb-3" },
+									card.pills.map((p, idx) =>
+										/* @__PURE__ */ React.createElement("div", { key: idx, className: "bg-slate-900/80 px-2 py-1.5 rounded-lg border border-slate-800" },
+											/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 block truncate" }, p.label),
+											/* @__PURE__ */ React.createElement("span", { className: `text-xs font-bold block mt-0.5 truncate ${p.cls}` }, p.val)
 										)
 									)
 								),
-								/* Taruna & Dosen */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									/* @__PURE__ */ React.createElement("div", { className: "font-bold text-slate-200" }, `${(row.satdik.tarunaCount || 0).toLocaleString("id-ID")} Taruna`),
-									/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.satdik.dosenCount || 0} Pendidik`)
-								),
-								/* Tanah & Lahan */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									row.tanahBidang > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-										/* @__PURE__ */ React.createElement("div", { className: "font-bold text-emerald-400" }, `${row.tanahLuasHa.toLocaleString("id-ID")} Ha`),
-										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.tanahBidang} Bidang SHP`)
-									) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
-								),
-								/* Gedung & Bangunan */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									row.gedungUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-										/* @__PURE__ */ React.createElement("div", { className: "font-bold text-indigo-400" }, `${row.gedungUnit} Unit`),
-										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.gedungLuasM2.toLocaleString("id-ID")} m²`)
-									) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500 text-[11px]" }, "Belum terdata")
-								),
-								/* Asrama Taruna */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									row.asramaGedung > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-										/* @__PURE__ */ React.createElement("div", { className: `font-bold ${row.asramaRatio >= 90 ? "text-emerald-400" : "text-amber-400"}` }, `${row.asramaKapAktif.toLocaleString("id-ID")} Org (${row.asramaRatio}%)`),
-										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.asramaGedung} Gedung`)
-									) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500 text-[11px]" }, "Belum terdata")
-								),
-								/* Sarpras Pembelajaran */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									row.pembelajaranUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-										/* @__PURE__ */ React.createElement("div", { className: "font-bold text-purple-400" }, `${row.pembelajaranUnit} Ruang/Unit`),
-										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `Kap. ${row.pembelajaranKapasitas.toLocaleString("id-ID")} Org`)
-									) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
-								),
-								/* Tambak & Kolam */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									row.tambakUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-										/* @__PURE__ */ React.createElement("div", { className: "font-bold text-cyan-400" }, `${row.tambakUnit} Unit`),
-										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.tambakLuasHa.toLocaleString("id-ID")} Ha`)
-									) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500 text-[11px]" }, "Non-Budidaya")
-								),
-								/* Kapal Latih */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									row.kapalUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-										/* @__PURE__ */ React.createElement("div", { className: "font-bold text-amber-400" }, `${row.kapalUnit} Kapal (${row.kapalGt.toLocaleString("id-ID")} GT)`),
-										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.kapalBaik}/${row.kapalUnit} Kondisi Baik`)
-									) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500 text-[11px]" }, "—")
-								),
-								/* Standar Prodi */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right whitespace-nowrap" },
-									row.standarPct !== null ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-										/* @__PURE__ */ React.createElement("div", { className: `font-bold ${row.standarPct >= 40 ? "text-emerald-400" : "text-amber-400"}` }, `${row.standarPct}%`),
-										/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.standarRumpun} Rumpun Prodi`)
-									) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500 text-[10px]" }, "Vokasi Menengah")
-								),
-								/* IKSP */
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-3 text-center whitespace-nowrap" },
-									/* @__PURE__ */ React.createElement("span", {
-										className: `inline-flex items-center px-2 py-0.5 rounded-md text-xs font-black ${
-											row.ikspScore >= 85
-												? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-												: row.ikspScore >= 75
-													? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
-													: "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-										}`
-									}, `${row.ikspScore}%`)
+								/* @__PURE__ */ React.createElement("div", { className: "space-y-2" },
+									card.rows.length > 0 ? card.rows.map((r) =>
+										/* @__PURE__ */ React.createElement("div", { key: r.key, className: "space-y-1" },
+											/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-[11px]" },
+												/* @__PURE__ */ React.createElement("span", { className: "text-slate-300 font-medium truncate pr-2" }, r.name),
+												/* @__PURE__ */ React.createElement("span", { className: `font-bold flex-shrink-0 ${r.cls}` }, r.val)
+											),
+											/* @__PURE__ */ React.createElement("div", { className: "w-full h-1.5 bg-slate-900 rounded-full overflow-hidden" },
+												/* @__PURE__ */ React.createElement("div", {
+													className: `h-full rounded-full ${r.bar}`,
+													style: { width: `${Math.min(100, Math.max(0, r.pct))}%` }
+												})
+											)
+										)
+									) : /* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-500 py-2 text-center" }, "Data belum tersedia")
 								)
-							)
-						)
-					),
-					/* Footer Total Nasional */
-					/* @__PURE__ */ React.createElement("tfoot", null,
-						/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/95 border-t-2 border-slate-700 text-xs font-bold text-white" },
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-3" }, `TOTAL (${tarunaSummary.totalSatdik} SATDIK)`),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-cyan-300" },
-								`${tarunaSummary.totalTaruna.toLocaleString("id-ID")} Taruna · ${tarunaSummary.totalDosen} Dosen`
 							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-emerald-400" },
-								`${tanahSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha (${tanahSummaryStats.totalBidang} Bdg)`
-							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-indigo-400" },
-								`${gedungSummaryStats.totalUnit.toLocaleString("id-ID")} Unit (${Math.round(gedungSummaryStats.totalLuasM2).toLocaleString("id-ID")} m²)`
-							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-blue-400" },
-								`${asramaSummaryStats.kapasitasAktif.toLocaleString("id-ID")} Org (${asramaSummaryStats.totalGedung} Gd)`
-							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-purple-400" },
-								`${pembelajaranSummaryStats.totalUnit.toLocaleString("id-ID")} Unit (Kap. ${pembelajaranSummaryStats.totalKapasitas.toLocaleString("id-ID")})`
-							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-cyan-400" },
-								`${tambakSummaryStats.totalUnit.toLocaleString("id-ID")} Unit (${tambakSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha)`
-							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-amber-400" },
-								`${kapalSummaryStats.totalKapal} Kapal (${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT)`
-							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-2.5 text-right text-emerald-400" },
-								standarSummaryStats.hasData ? `${standarSummaryStats.pctTotal}% (${standarSummaryStats.bidangCount} Rumpun)` : "—"
-							),
-							/* @__PURE__ */ React.createElement("td", { className: "py-3 px-3 text-center text-cyan-400" }, `${avgConditionScore}%`)
+							/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400 pt-2.5 mt-3 border-t border-slate-800 truncate" }, card.footer)
 						)
 					)
 				)
 			)
-		));
+		);
 	};
 })();
 const ExecutiveDashboard = window.__ExecutiveDashboard;
