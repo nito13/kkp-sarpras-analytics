@@ -315,6 +315,12 @@ html {
 .whitespace-normal { white-space: normal; }
 .whitespace-pre-line { white-space: pre-line; }
 .whitespace-pre-wrap { white-space: pre-wrap; }
+/* Harmonisasi palet (Des 2026): utilitas tambahan */
+.bg-white\/20 { background-color: rgb(255 255 255 / 0.2); }
+.bg-cyan-600\/25 { background-color: rgb(8 145 178 / 0.25); }
+.bg-slate-400 { background-color: rgb(148 163 184); }
+html.light .bg-cyan-600\/25 { background-color: #e0f2fe !important; border-color: #7dd3fc !important; color: #0369a1 !important; }
+html.light .bg-cyan-600 .bg-white\/20 { background-color: rgba(255, 255, 255, 0.25) !important; }
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -663,18 +669,39 @@ html.light .bg-rose-600 * {
   color: #ffffff !important;
 }
 
-/* Secondary & Reset Buttons */
+/* Secondary & Reset Buttons + Muted Slate-700 Pills */
+html.light .bg-slate-700,
+html.light [class*="bg-slate-700/"] {
+  background-color: #f1f5f9 !important;
+  background-image: none !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
 html.light button.bg-slate-900,
-html.light button.bg-slate-800 {
+html.light button.bg-slate-800,
+html.light button.bg-slate-700 {
   background-color: #f1f5f9 !important;
   background-image: none !important;
   border-color: #cbd5e1 !important;
   color: #334155 !important;
 }
 html.light button.bg-slate-900:hover,
-html.light button.bg-slate-800:hover {
+html.light button.bg-slate-800:hover,
+html.light button.bg-slate-700:hover {
   background-color: #e2e8f0 !important;
   color: #0f172a !important;
+}
+
+/* Soft Muted Empty/N-A Pill (e.g., "Tidak Memiliki" di Tambak & Kolam) */
+.sarpras-empty-pill {
+  background-color: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #94a3b8;
+}
+html.light .sarpras-empty-pill {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #64748b !important;
 }
 
 /* Export Excel Green Solid Container */
@@ -834,10 +861,20 @@ html.light .text-slate-500 {
   font-weight: 500 !important;
 }
 
-/* Monospace BMN codes and values - make crisp and legible */
-html.light .font-mono {
+/* Monospace BMN codes and values - make crisp and legible without overriding badges/buttons */
+html.light .font-mono:not([class*="bg-"]):not(button *) {
   color: #0369a1 !important;
   font-weight: 700 !important;
+}
+
+/* Logout subtle button turns crisp rose on hover in Light Mode */
+html.light .navbar-logout-btn:hover {
+  background-color: #e11d48 !important;
+  border-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+html.light .navbar-logout-btn:hover * {
+  color: #ffffff !important;
 }
 
 /* Navigation buttons clarity in Light Mode */

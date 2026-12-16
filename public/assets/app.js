@@ -596,18 +596,18 @@ window.__TableRowActions = TableRowActions;
 			title: maintenanceState?.enabled
 				? "Mode Maintenance SEDANG AKTIF — Klik untuk mematikan atau mengatur pesan"
 				: "Saklar Mode Pemeliharaan Sistem (Maintenance ON/OFF)"
-		}, /* @__PURE__ */ React.createElement(Wrench, { className: `w-3.5 h-3.5 ${maintenanceState?.enabled ? "text-white" : "text-amber-400"}` }), /* @__PURE__ */ React.createElement("span", { className: "hidden xl:inline" }, maintenanceState?.enabled ? "Maintenance: ON" : "Maintenance")), isAdmin && /* @__PURE__ */ React.createElement("button", {
+		}, /* @__PURE__ */ React.createElement(Wrench, { className: `w-3.5 h-3.5 ${maintenanceState?.enabled ? "text-white" : "text-slate-400"}` }), /* @__PURE__ */ React.createElement("span", { className: "hidden xl:inline" }, maintenanceState?.enabled ? "Maintenance: ON" : "Maintenance")), isAdmin && /* @__PURE__ */ React.createElement("button", {
 			type: "button",
 			onClick: () => setActiveTab("admin_logs"),
-			className: `hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
+			className: `hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
 				activeTab === "admin_logs"
-					? "bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 border-amber-300 shadow-md shadow-amber-500/30"
-					: "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/40"
+					? "bg-cyan-600 text-white border-cyan-500 shadow-md shadow-cyan-600/30"
+					: "bg-slate-800/90 hover:bg-slate-700 text-slate-200 border-slate-700"
 			}`,
 			title: "Menu Khusus Administrator: Log Input Database & Log Penghapusan Data"
-		}, /* @__PURE__ */ React.createElement(ShieldCheck, { className: "w-4 h-4" }), /* @__PURE__ */ React.createElement("span", { className: "hidden lg:inline" }, "Log Database"), auditLogCount > 0 && /* @__PURE__ */ React.createElement("span", {
-			className: `px-1.5 py-0.2 rounded-full text-[10px] font-mono font-extrabold ${
-				activeTab === "admin_logs" ? "bg-slate-950/30 text-slate-950" : "bg-amber-500 text-slate-950"
+		}, /* @__PURE__ */ React.createElement(ShieldCheck, { className: `w-4 h-4 ${activeTab === "admin_logs" ? "text-white" : "text-cyan-400"}` }), /* @__PURE__ */ React.createElement("span", { className: "hidden lg:inline" }, "Log Database"), auditLogCount > 0 && /* @__PURE__ */ React.createElement("span", {
+			className: `px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+				activeTab === "admin_logs" ? "bg-white/20 text-white" : "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
 			}`
 		}, auditLogCount)), currentUser?.permissions?.includes("edit_all") || currentUser?.permissions?.includes("edit_own") || isAdmin ? /* @__PURE__ */ React.createElement("button", {
 			onClick: () => onOpenAddModal && onOpenAddModal(activeTab),
@@ -615,24 +615,24 @@ window.__TableRowActions = TableRowActions;
 			title: "Input data aset BMN, gedung asrama, data tanah & lahan, fasilitas pembelajaran, atau standar prodi baru"
 		}, /* @__PURE__ */ React.createElement(PlusCircle, { className: "w-4 h-4" }), /* @__PURE__ */ React.createElement("span", null, "Tambah")) : null, /* @__PURE__ */ React.createElement("button", {
 			onClick: onExportExcel || onExportCSV,
-			className: "hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/60 text-xs font-semibold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]",
+			className: "hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]",
 			title: "Ekspor laporan komprehensif seluruh data (BMN, Asrama, Tambak, Belajar, Tanah & Lahan, Kapal Latih, & Standar) ke Microsoft Excel (.xlsx)"
-		}, /* @__PURE__ */ React.createElement(Download, { className: "w-4 h-4 text-emerald-400" }), /* @__PURE__ */ React.createElement("span", null, "Ekspor Excel")), /* @__PURE__ */ React.createElement("button", {
+		}, /* @__PURE__ */ React.createElement(Download, { className: "w-4 h-4 text-cyan-400" }), /* @__PURE__ */ React.createElement("span", null, "Ekspor Excel")), /* @__PURE__ */ React.createElement("button", {
 			onClick: toggleTheme,
 			className: "p-1.5 sm:p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shadow-sm flex-shrink-0",
 			title: isDark ? "Beralih ke Mode Terang (Light Mode)" : "Beralih ke Mode Gelap (Dark Mode)",
 			"aria-label": isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap",
 			"aria-pressed": !isDark
-		}, isDark ? /* @__PURE__ */ React.createElement(Sun, { className: "w-4 h-4 text-amber-400" }) : /* @__PURE__ */ React.createElement(Moon, { className: "w-4 h-4 text-sky-500" })), /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-1 sm:space-x-1.5 pl-1 sm:pl-2 border-l border-slate-700/80" }, /* @__PURE__ */ React.createElement("button", {
+		}, isDark ? /* @__PURE__ */ React.createElement(Sun, { className: "w-4 h-4 text-slate-300" }) : /* @__PURE__ */ React.createElement(Moon, { className: "w-4 h-4 text-sky-600" })), /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-1 sm:space-x-1.5 pl-1 sm:pl-2 border-l border-slate-700/80" }, /* @__PURE__ */ React.createElement("button", {
 			onClick: onOpenProfile,
 			className: "flex items-center gap-1.5 p-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left transition-colors flex-shrink-0",
 			title: "Klik untuk melihat profil & hak akses akun"
-		}, /* @__PURE__ */ React.createElement("div", { className: `w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs ${isAdmin ? "bg-amber-500/30 border border-amber-400/60 text-amber-300" : "bg-cyan-600/30 border border-cyan-400/50 text-cyan-300"}` }, currentUser?.name ? currentUser.name.charAt(0) : "U"), /* @__PURE__ */ React.createElement("div", { className: "hidden xl:block max-w-[135px] truncate pr-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-bold text-white block truncate leading-tight" }, currentUser?.name?.split(",")[0] || "Pengguna"), /* @__PURE__ */ React.createElement("span", { className: `text-[9px] block truncate font-semibold ${isAdmin ? "text-amber-400" : "text-cyan-400"}` }, currentUser?.roleLabel || "Operator"))), /* @__PURE__ */ React.createElement("button", {
+		}, /* @__PURE__ */ React.createElement("div", { className: "w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs bg-cyan-600/25 border border-cyan-400/40 text-cyan-300" }, currentUser?.name ? currentUser.name.charAt(0) : "U"), /* @__PURE__ */ React.createElement("div", { className: "hidden xl:block max-w-[135px] truncate pr-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-bold text-white block truncate leading-tight" }, currentUser?.name?.split(",")[0] || "Pengguna"), /* @__PURE__ */ React.createElement("span", { className: "text-[9px] block truncate font-semibold text-cyan-400" }, currentUser?.roleLabel || "Operator"))), /* @__PURE__ */ React.createElement("button", {
 			onClick: onLogout,
-			className: "flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-300 hover:text-white dark:hover:text-white border border-rose-300 dark:border-rose-500/40 hover:border-rose-600 text-xs font-bold transition-all shadow-sm flex-shrink-0 active:scale-95 group",
+			className: "navbar-logout-btn flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 hover:border-rose-600 text-xs font-semibold transition-all shadow-sm flex-shrink-0 active:scale-95 group",
 			title: "Keluar dari sesi",
 			"aria-label": "Logout"
-		}, /* @__PURE__ */ React.createElement(LogOut, { className: "w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-500 dark:text-rose-400 group-hover:text-white transition-colors" }), /* @__PURE__ */ React.createElement("span", { className: "text-[11px] sm:text-xs font-bold tracking-tight" }, "Keluar"))))), showTopNav && /* @__PURE__ */ React.createElement("div", { className: "hidden md:flex items-center space-x-1 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-slate-700" }, navItems.map((tab) => {
+		}, /* @__PURE__ */ React.createElement(LogOut, { className: "w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-white transition-colors" }), /* @__PURE__ */ React.createElement("span", { className: "text-[11px] sm:text-xs font-semibold tracking-tight" }, "Keluar"))))), showTopNav && /* @__PURE__ */ React.createElement("div", { className: "hidden md:flex items-center space-x-1 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-slate-700" }, navItems.map((tab) => {
 			const Icon = tab.icon;
 			const isActive = activeTab === tab.id;
 			return /* @__PURE__ */ React.createElement("button", {
@@ -687,23 +687,19 @@ window.__TableRowActions = TableRowActions;
 				onClick: () => setActiveTab(tab.id),
 				className: `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-all duration-150 group ${
 					isActive
-						? isAdminMenu
-							? "bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold shadow-md shadow-amber-950/50"
-							: "bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold shadow-md shadow-cyan-950/50"
-						: isAdminMenu
-							? "bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 hover:text-amber-200 font-bold"
-							: "text-slate-300 hover:bg-slate-800/80 hover:text-white font-medium"
+						? "bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold shadow-md shadow-cyan-950/50"
+						: "text-slate-300 hover:bg-slate-800/80 hover:text-white font-medium"
 				}`
 			},
 				/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3.5 min-w-0" },
-					/* @__PURE__ */ React.createElement(Icon, { className: `w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-105 ${isActive ? (isAdminMenu ? "text-slate-950" : "text-white") : isAdminMenu ? "text-amber-400" : "text-slate-400 group-hover:text-cyan-400"}` }),
+					/* @__PURE__ */ React.createElement(Icon, { className: `w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-105 ${isActive ? "text-white" : "text-slate-400 group-hover:text-cyan-400"}` }),
 					/* @__PURE__ */ React.createElement("span", { className: "truncate text-left" }, tab.label)
 				),
 				tab.badge && /* @__PURE__ */ React.createElement("span", {
 					className: `ml-2 px-1.5 py-0.5 text-[10px] font-bold rounded-full flex-shrink-0 ${
 						isAdminMenu
-							? isActive ? "bg-slate-950 text-amber-300" : "bg-amber-500 text-slate-950"
-							: isActive ? "bg-white text-rose-600" : "bg-rose-500 text-white animate-pulse"
+							? isActive ? "bg-white/20 text-white" : "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+							: isActive ? "bg-white text-rose-600" : "bg-rose-500 text-white"
 					}`
 				}, tab.badge)
 			);
@@ -720,19 +716,15 @@ window.__TableRowActions = TableRowActions;
 				title: tab.label,
 				className: `relative w-full py-2.5 px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all duration-150 group ${
 					isActive
-						? isAdminMenu
-							? "bg-gradient-to-b from-amber-500 to-orange-500 text-slate-950 font-bold shadow-md shadow-amber-950/40"
-							: "bg-gradient-to-b from-cyan-600 to-blue-600 text-white font-bold shadow-md shadow-cyan-950/40"
-						: isAdminMenu
-							? "bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/20 font-semibold"
-							: "text-slate-400 hover:bg-slate-800/80 hover:text-white font-medium"
+						? "bg-gradient-to-b from-cyan-600 to-blue-600 text-white font-bold shadow-md shadow-cyan-950/40"
+						: "text-slate-400 hover:bg-slate-800/80 hover:text-white font-medium"
 				}`
 			},
 				/* @__PURE__ */ React.createElement("div", { className: "relative" },
-					/* @__PURE__ */ React.createElement(Icon, { className: `w-5 h-5 transition-transform group-hover:scale-110 ${isActive ? (isAdminMenu ? "text-slate-950" : "text-white") : isAdminMenu ? "text-amber-400" : "text-slate-400 group-hover:text-cyan-400"}` }),
+					/* @__PURE__ */ React.createElement(Icon, { className: `w-5 h-5 transition-transform group-hover:scale-110 ${isActive ? "text-white" : "text-slate-400 group-hover:text-cyan-400"}` }),
 					tab.badge && /* @__PURE__ */ React.createElement("span", {
 						className: `absolute -top-1.5 -right-2.5 px-1 min-w-[15px] h-[15px] text-[9px] font-bold rounded-full flex items-center justify-center ${
-							isAdminMenu ? "bg-amber-500 text-slate-950" : "bg-rose-500 text-white"
+							isAdminMenu ? "bg-cyan-600 text-white" : "bg-rose-500 text-white"
 						}`
 					}, tab.badge)
 				),
@@ -773,8 +765,8 @@ window.__TableRowActions = TableRowActions;
 						adminItems.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null,
 							/* @__PURE__ */ React.createElement("div", { className: "my-2.5 border-t border-slate-800/80" }),
 							/* @__PURE__ */ React.createElement("div", { className: "px-3.5 py-1 flex items-center justify-between" },
-								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-extrabold uppercase tracking-wider text-amber-400" }, "Menu Administrator"),
-								/* @__PURE__ */ React.createElement("span", { className: "px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40" }, "FULL CONTROL")
+								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-wider text-slate-400" }, "Administrator"),
+								/* @__PURE__ */ React.createElement("span", { className: "px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30" }, "ADMIN")
 							),
 							adminItems.map(renderExpandedItem)
 						),
@@ -785,30 +777,30 @@ window.__TableRowActions = TableRowActions;
 						canEdit && /* @__PURE__ */ React.createElement("button", {
 							type: "button",
 							onClick: () => onOpenAddModal && onOpenAddModal(activeTab),
-							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-cyan-400 hover:bg-slate-800/80 transition-colors"
+							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors group"
 						},
-							/* @__PURE__ */ React.createElement(PlusCircle, { className: "w-5 h-5 flex-shrink-0" }),
+							/* @__PURE__ */ React.createElement(PlusCircle, { className: "w-5 h-5 flex-shrink-0 text-cyan-400" }),
 							/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Tambah Data Sarpras")
 						),
 						/* @__PURE__ */ React.createElement("button", {
 							type: "button",
 							onClick: onExportExcel,
-							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-emerald-400 hover:bg-slate-800/80 transition-colors"
+							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors group"
 						},
-							/* @__PURE__ */ React.createElement(Download, { className: "w-5 h-5 flex-shrink-0" }),
+							/* @__PURE__ */ React.createElement(Download, { className: "w-5 h-5 flex-shrink-0 text-slate-400 group-hover:text-cyan-400 transition-colors" }),
 							/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Ekspor Excel Lengkap")
 						),
 						isCentralAdmin && onOpenMaintenanceModal && /* @__PURE__ */ React.createElement("button", {
 							type: "button",
 							onClick: onOpenMaintenanceModal,
-							className: `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+							className: `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors group ${
 								maintenanceState?.enabled
-									? "maint-nav-btn-active shadow-sm"
-									: "text-amber-400 hover:bg-slate-800/80"
+									? "maint-nav-btn-active shadow-sm font-semibold"
+									: "text-slate-300 hover:text-white hover:bg-slate-800/80"
 							}`
 						},
 							/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3.5 min-w-0" },
-								/* @__PURE__ */ React.createElement(Wrench, { className: "w-5 h-5 flex-shrink-0" }),
+								/* @__PURE__ */ React.createElement(Wrench, { className: `w-5 h-5 flex-shrink-0 ${maintenanceState?.enabled ? "text-white" : "text-slate-400 group-hover:text-cyan-400 transition-colors"}` }),
 								/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Saklar Maintenance")
 							),
 							/* @__PURE__ */ React.createElement("span", {
@@ -875,8 +867,8 @@ window.__TableRowActions = TableRowActions;
 						adminItems.length > 0 && /* @__PURE__ */ React.createElement(React.Fragment, null,
 							/* @__PURE__ */ React.createElement("div", { className: "my-2.5 border-t border-slate-800/80" }),
 							/* @__PURE__ */ React.createElement("div", { className: "px-3.5 py-1 flex items-center justify-between" },
-								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-extrabold uppercase tracking-wider text-amber-400" }, "Menu Administrator"),
-								/* @__PURE__ */ React.createElement("span", { className: "px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40" }, "FULL CONTROL")
+								/* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-bold uppercase tracking-wider text-slate-400" }, "Administrator"),
+								/* @__PURE__ */ React.createElement("span", { className: "px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30" }, "ADMIN")
 							),
 							adminItems.map(renderExpandedItem)
 						),
@@ -888,9 +880,9 @@ window.__TableRowActions = TableRowActions;
 								onCloseMobile();
 								onOpenAddModal && onOpenAddModal(activeTab);
 							},
-							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-cyan-400 hover:bg-slate-800/80 transition-colors"
+							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors"
 						},
-							/* @__PURE__ */ React.createElement(PlusCircle, { className: "w-5 h-5 flex-shrink-0" }),
+							/* @__PURE__ */ React.createElement(PlusCircle, { className: "w-5 h-5 flex-shrink-0 text-cyan-400" }),
 							/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Tambah Data Sarpras")
 						),
 						/* @__PURE__ */ React.createElement("button", {
@@ -899,9 +891,9 @@ window.__TableRowActions = TableRowActions;
 								onCloseMobile();
 								onExportExcel && onExportExcel();
 							},
-							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-emerald-400 hover:bg-slate-800/80 transition-colors"
+							className: "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors"
 						},
-							/* @__PURE__ */ React.createElement(Download, { className: "w-5 h-5 flex-shrink-0" }),
+							/* @__PURE__ */ React.createElement(Download, { className: "w-5 h-5 flex-shrink-0 text-slate-400" }),
 							/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Ekspor Excel Lengkap")
 						),
 						isCentralAdmin && onOpenMaintenanceModal && /* @__PURE__ */ React.createElement("button", {
@@ -910,14 +902,14 @@ window.__TableRowActions = TableRowActions;
 								onCloseMobile();
 								onOpenMaintenanceModal();
 							},
-							className: `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+							className: `w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors ${
 								maintenanceState?.enabled
-									? "maint-nav-btn-active shadow-sm"
-									: "text-amber-400 hover:bg-slate-800/80"
+									? "maint-nav-btn-active shadow-sm font-semibold"
+									: "text-slate-300 hover:text-white hover:bg-slate-800/80"
 							}`
 						},
 							/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3.5 min-w-0" },
-								/* @__PURE__ */ React.createElement(Wrench, { className: "w-5 h-5 flex-shrink-0" }),
+								/* @__PURE__ */ React.createElement(Wrench, { className: `w-5 h-5 flex-shrink-0 ${maintenanceState?.enabled ? "text-white" : "text-slate-400"}` }),
 								/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Saklar Maintenance")
 							),
 							/* @__PURE__ */ React.createElement("span", {
@@ -2572,16 +2564,16 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				],
 				backgroundColor: isDark ? [
 					"rgba(16, 185, 129, 0.85)",
-					"rgba(14, 165, 233, 0.85)",
+					"rgba(245, 158, 11, 0.85)",
 					"rgba(244, 63, 94, 0.85)"
 				] : [
 					"#10b981",
-					"#0ea5e9",
+					"#f59e0b",
 					"#f43f5e"
 				],
 				borderColor: [
 					"#10b981",
-					"#0ea5e9",
+					"#f59e0b",
 					"#f43f5e"
 				],
 				borderWidth: 2,
@@ -2782,9 +2774,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				value: `${tanahSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha`,
 				sub: `${tanahSummaryStats.totalBidang} Bdg · ${tanahSummaryStats.shpPct}% SHP`,
 				icon: MapIcon,
-				iconBg: "bg-emerald-500/15 text-emerald-400",
-				valueCls: "text-emerald-400",
-				hoverBorder: "hover:border-emerald-500/50"
+				iconBg: "bg-cyan-500/10 text-cyan-400",
+				valueCls: "text-white",
+				hoverBorder: "hover:border-cyan-500/50"
 			},
 			{
 				id: "gedung",
@@ -2792,9 +2784,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				value: `${gedungSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`,
 				sub: `${gedungSummaryStats.bertingkatCount} Bertingkat · ${gedungSummaryStats.totalLuasHa} Ha`,
 				icon: Building2,
-				iconBg: "bg-indigo-500/15 text-indigo-400",
-				valueCls: "text-indigo-400",
-				hoverBorder: "hover:border-indigo-500/50"
+				iconBg: "bg-cyan-500/10 text-cyan-400",
+				valueCls: "text-white",
+				hoverBorder: "hover:border-cyan-500/50"
 			},
 			{
 				id: "asrama",
@@ -2802,9 +2794,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				value: `${asramaSummaryStats.kapasitasAktif.toLocaleString("id-ID")} Org`,
 				sub: `${asramaSummaryStats.totalGedung} Gd · Rasio ${asramaSummaryStats.ratio}%`,
 				icon: Bed,
-				iconBg: asramaSummaryStats.ratio >= 90 ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400",
-				valueCls: asramaSummaryStats.ratio >= 90 ? "text-emerald-400" : "text-amber-400",
-				hoverBorder: "hover:border-blue-500/50"
+				iconBg: "bg-cyan-500/10 text-cyan-400",
+				valueCls: "text-white",
+				hoverBorder: "hover:border-cyan-500/50"
 			},
 			{
 				id: "pembelajaran",
@@ -2812,9 +2804,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				value: `${pembelajaranSummaryStats.totalUnit.toLocaleString("id-ID")} Ruang`,
 				sub: `Kap. ${pembelajaranSummaryStats.totalKapasitas.toLocaleString("id-ID")} · ${pembelajaranSummaryStats.pctBaik}% Baik`,
 				icon: School,
-				iconBg: "bg-purple-500/15 text-purple-400",
-				valueCls: "text-purple-400",
-				hoverBorder: "hover:border-purple-500/50"
+				iconBg: "bg-cyan-500/10 text-cyan-400",
+				valueCls: "text-white",
+				hoverBorder: "hover:border-cyan-500/50"
 			},
 			{
 				id: "tambak",
@@ -2822,9 +2814,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				value: `${tambakSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`,
 				sub: `${tambakSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha · ${tambakSummaryStats.pctBaik}% Baik`,
 				icon: Fish,
-				iconBg: "bg-cyan-500/15 text-cyan-400",
-				valueCls: "text-cyan-400",
-				hoverBorder: "hover:border-cyan-400"
+				iconBg: "bg-cyan-500/10 text-cyan-400",
+				valueCls: "text-white",
+				hoverBorder: "hover:border-cyan-500/50"
 			},
 			{
 				id: "kapal",
@@ -2832,9 +2824,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				value: `${kapalSummaryStats.totalKapal.toLocaleString("id-ID")} Kapal`,
 				sub: `${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT · ${kapalSummaryStats.pctBaik}% Baik`,
 				icon: Ship,
-				iconBg: "bg-amber-500/15 text-amber-400",
-				valueCls: "text-amber-400",
-				hoverBorder: "hover:border-amber-500/50"
+				iconBg: "bg-cyan-500/10 text-cyan-400",
+				valueCls: "text-white",
+				hoverBorder: "hover:border-cyan-500/50"
 			},
 			{
 				id: "standar",
@@ -2842,9 +2834,9 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				value: standarSummaryStats.hasData ? `${standarSummaryStats.pctTotal}%` : "—",
 				sub: standarSummaryStats.hasData ? `${standarSummaryStats.bidangCount} Rumpun · ${standarSummaryStats.stdItemsCount.toLocaleString("id-ID")} Item` : "Khusus Jenjang PT",
 				icon: GraduationCap,
-				iconBg: "bg-emerald-500/15 text-emerald-400",
-				valueCls: standarSummaryStats.hasData ? (standarSummaryStats.pctTotal >= 40 ? "text-emerald-400" : "text-amber-400") : "text-slate-400",
-				hoverBorder: "hover:border-emerald-500/50",
+				iconBg: "bg-cyan-500/10 text-cyan-400",
+				valueCls: standarSummaryStats.hasData ? "text-white" : "text-slate-400",
+				hoverBorder: "hover:border-cyan-500/50",
 				spanMobile: true
 			}
 		];
@@ -2995,17 +2987,17 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 				/* KPI 3: Populasi Taruna & Pendidik */
 				/* @__PURE__ */ React.createElement("div", {
 					onClick: () => onNavigateTab("map"),
-					className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-sky-500/50 transition-all shadow-md group cursor-pointer"
+					className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-cyan-500/50 transition-all shadow-md group cursor-pointer"
 				},
 					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
 						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-semibold uppercase tracking-wider" }, "Populasi Vokasi"),
-						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center" },
+						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center" },
 							/* @__PURE__ */ React.createElement(Users, { className: "w-4 h-4" })
 						)
 					),
 					/* @__PURE__ */ React.createElement("div", { className: "mt-2.5" },
 						/* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-1.5" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-sky-400" }, tarunaSummary.totalTaruna.toLocaleString("id-ID")),
+							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-white" }, tarunaSummary.totalTaruna.toLocaleString("id-ID")),
 							/* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" }, "Taruna")
 						),
 						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5 truncate" },
@@ -3030,7 +3022,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-rose-400" }, conditionCounts["Rusak Berat"]),
 							/* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" }, `Unit (${conditionPercentages.rusakBerat}%)`)
 						),
-						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-rose-400/90 mt-0.5 truncate" },
+						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5 truncate" },
 							`${conditionCounts["Rusak Ringan"]} rusak ringan · ${asramaSummaryStats.renovCount} asrama renovasi`
 						)
 					)
@@ -3085,7 +3077,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 						),
 						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 py-1.5 px-2 rounded-lg border border-slate-800" },
 							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 block" }, "Ringan"),
-							/* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-sky-400" }, conditionCounts["Rusak Ringan"])
+							/* @__PURE__ */ React.createElement("span", { className: "text-xs font-bold text-amber-400" }, conditionCounts["Rusak Ringan"])
 						),
 						/* @__PURE__ */ React.createElement("div", { className: "bg-slate-900/60 py-1.5 px-2 rounded-lg border border-slate-800" },
 							/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-slate-400 block" }, "Berat"),
@@ -3220,13 +3212,13 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							/* @__PURE__ */ React.createElement("tr", { className: "bg-slate-900/95 text-slate-300 border-b border-slate-700 text-[11px] uppercase tracking-wider" },
 								/* @__PURE__ */ React.createElement("th", { className: "py-2.5 px-3 font-bold" }, "Satuan Pendidikan"),
 								/* @__PURE__ */ React.createElement("th", { className: "py-2.5 px-2.5 font-bold text-right" }, "Taruna"),
-								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("tanah"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-emerald-400 transition-colors" }, "Tanah"),
-								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("gedung"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-indigo-400 transition-colors" }, "Gedung"),
-								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("asrama"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-blue-400 transition-colors" }, "Asrama"),
-								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("pembelajaran"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-purple-400 transition-colors" }, "Pembelajaran"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("tanah"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Tanah"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("gedung"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Gedung"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("asrama"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Asrama"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("pembelajaran"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Pembelajaran"),
 								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("tambak"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Tambak"),
-								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("kapal"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-amber-400 transition-colors" }, "Kapal"),
-								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("standar"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-emerald-400 transition-colors" }, "Standar"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("kapal"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Kapal"),
+								/* @__PURE__ */ React.createElement("th", { onClick: () => onNavigateTab("standar"), className: "py-2.5 px-2.5 font-bold text-right cursor-pointer hover:text-cyan-400 transition-colors" }, "Standar"),
 								/* @__PURE__ */ React.createElement("th", { className: "py-2.5 px-3 font-bold text-center" }, "IKSP")
 							)
 						),
@@ -3253,13 +3245,13 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 									),
 									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
 										row.tanahBidang > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-emerald-400" }, `${row.tanahLuasHa.toLocaleString("id-ID")} Ha`),
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-slate-200" }, `${row.tanahLuasHa.toLocaleString("id-ID")} Ha`),
 											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.tanahBidang} Bdg`)
 										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
 									),
 									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
 										row.gedungUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-indigo-400" }, `${row.gedungUnit} Unit`),
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-slate-200" }, `${row.gedungUnit} Unit`),
 											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.gedungLuasM2.toLocaleString("id-ID")} m²`)
 										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
 									),
@@ -3271,19 +3263,19 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 									),
 									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
 										row.pembelajaranUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-purple-400" }, `${row.pembelajaranUnit} Ruang`),
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-slate-200" }, `${row.pembelajaranUnit} Ruang`),
 											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `Kap. ${row.pembelajaranKapasitas.toLocaleString("id-ID")}`)
 										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
 									),
 									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
 										row.tambakUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-cyan-400" }, `${row.tambakUnit} Unit`),
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-slate-200" }, `${row.tambakUnit} Unit`),
 											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.tambakLuasHa.toLocaleString("id-ID")} Ha`)
 										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
 									),
 									/* @__PURE__ */ React.createElement("td", { className: "py-2 px-2.5 text-right whitespace-nowrap" },
 										row.kapalUnit > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null,
-											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-amber-400" }, `${row.kapalUnit} Kapal`),
+											/* @__PURE__ */ React.createElement("div", { className: "font-bold text-slate-200" }, `${row.kapalUnit} Kapal`),
 											/* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-slate-400" }, `${row.kapalGt.toLocaleString("id-ID")} GT · ${row.kapalBaik} Baik`)
 										) : /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "—")
 									),
@@ -3299,7 +3291,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 												row.ikspScore >= 85
 													? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
 													: row.ikspScore >= 75
-														? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
+														? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
 														: "bg-amber-500/20 text-amber-300 border border-amber-500/30"
 											}`
 										}, `${row.ikspScore}%`)
@@ -3313,25 +3305,25 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-cyan-300" },
 									`${tarunaSummary.totalTaruna.toLocaleString("id-ID")} (${tarunaSummary.totalDosen} Dsn)`
 								),
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-emerald-400" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right" },
 									`${tanahSummaryStats.totalLuasHa.toLocaleString("id-ID")} Ha`
 								),
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-indigo-400" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right" },
 									`${gedungSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`
 								),
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-blue-400" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right" },
 									`${asramaSummaryStats.kapasitasAktif.toLocaleString("id-ID")} Org`
 								),
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-purple-400" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right" },
 									`${pembelajaranSummaryStats.totalUnit.toLocaleString("id-ID")} Ruang`
 								),
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-cyan-400" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right" },
 									`${tambakSummaryStats.totalUnit.toLocaleString("id-ID")} Unit`
 								),
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-amber-400" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right" },
 									`${kapalSummaryStats.totalKapal} Kapal`
 								),
-								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right text-emerald-400" },
+								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-2.5 text-right" },
 									standarSummaryStats.hasData ? `${standarSummaryStats.pctTotal}%` : "—"
 								),
 								/* @__PURE__ */ React.createElement("td", { className: "py-2.5 px-3 text-center text-cyan-400" }, `${avgConditionScore}%`)
@@ -3363,8 +3355,8 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							title: "Standar Minimal Prodi",
 							border: "border-slate-700/80",
 							pills: [
-								{ label: "Prasarana", val: `${standarSummaryStats.pctPrasarana}%`, cls: "text-sky-400" },
-								{ label: "Sarana", val: `${standarSummaryStats.pctSarana}%`, cls: "text-amber-400" }
+								{ label: "Prasarana", val: `${standarSummaryStats.pctPrasarana}%`, cls: "text-white" },
+								{ label: "Sarana", val: `${standarSummaryStats.pctSarana}%`, cls: "text-white" }
 							],
 							rows: standarSummaryStats.rumpunRows.slice(0, 3).map((rb) => ({
 								key: rb.id,
@@ -3372,7 +3364,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 								val: `${rb.pct}%`,
 								pct: rb.pct,
 								cls: rb.pct >= 40 ? "text-emerald-400" : "text-amber-400",
-								bar: rb.pct >= 40 ? "bg-emerald-500" : "bg-cyan-500"
+								bar: rb.pct >= 40 ? "bg-emerald-500" : "bg-amber-500"
 							})),
 							footer: standarSummaryStats.hasData ? `Rata-rata ${standarSummaryStats.pctTotal}% (${standarSummaryStats.bidangCount} Rumpun)` : "Khusus Jenjang PT"
 						},
@@ -3381,7 +3373,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							title: "Tambak & Kolam",
 							border: "border-slate-700/80",
 							pills: [
-								{ label: "Tambak / Kolam", val: `${tambakSummaryStats.jumlahTambak} / ${tambakSummaryStats.jumlahKolam}`, cls: "text-cyan-400" },
+								{ label: "Tambak / Kolam", val: `${tambakSummaryStats.jumlahTambak} / ${tambakSummaryStats.jumlahKolam}`, cls: "text-white" },
 								{ label: "Laik Operasi", val: `${tambakSummaryStats.pctBaik}%`, cls: "text-emerald-400" }
 							],
 							rows: tambakSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
@@ -3399,16 +3391,16 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							title: "Tanah & Lahan BMN",
 							border: "border-slate-700/80",
 							pills: [
-								{ label: "Total Luas", val: `${tanahSummaryStats.totalLuasHa} Ha`, cls: "text-emerald-400" },
-								{ label: "Legalitas SHP", val: `${tanahSummaryStats.shpPct}%`, cls: "text-cyan-400" }
+								{ label: "Total Luas", val: `${tanahSummaryStats.totalLuasHa} Ha`, cls: "text-white" },
+								{ label: "Legalitas SHP", val: `${tanahSummaryStats.shpPct}%`, cls: "text-white" }
 							],
 							rows: tanahSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
 								key: r.satdikId,
 								name: `${r.shortName} (${r.luasHa} Ha)`,
 								val: `${r.pctShp}% SHP`,
 								pct: r.pctShp,
-								cls: "text-emerald-400",
-								bar: "bg-emerald-500"
+								cls: "text-cyan-400",
+								bar: "bg-cyan-500"
 							})),
 							footer: `${tanahSummaryStats.totalBidang} Bidang · ${tanahSummaryStats.satdikCount} Satdik`
 						},
@@ -3417,16 +3409,16 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							title: "Gedung & Bangunan",
 							border: "border-slate-700/80",
 							pills: [
-								{ label: "Akademik", val: `${gedungSummaryStats.akademikCount} Unit`, cls: "text-indigo-400" },
-								{ label: "Bertingkat", val: `${gedungSummaryStats.bertingkatCount} Gd`, cls: "text-emerald-400" }
+								{ label: "Akademik", val: `${gedungSummaryStats.akademikCount} Unit`, cls: "text-white" },
+								{ label: "Bertingkat", val: `${gedungSummaryStats.bertingkatCount} Gd`, cls: "text-white" }
 							],
 							rows: gedungSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
 								key: r.satdikId,
 								name: `${r.shortName} (${r.unitCount} unit)`,
 								val: `${r.bertingkatCount} Lt>1`,
 								pct: Math.max(12, Math.min(100, r.sharePct * 2)),
-								cls: "text-indigo-400",
-								bar: "bg-indigo-500"
+								cls: "text-cyan-400",
+								bar: "bg-cyan-500"
 							})),
 							footer: `Total Luas ${Math.round(gedungSummaryStats.totalLuasM2).toLocaleString("id-ID")} m²`
 						},
@@ -3435,13 +3427,13 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							title: "Sarpras Pembelajaran",
 							border: "border-slate-700/80",
 							pills: [
-								{ label: "Kelas / Perpus", val: `${pembelajaranSummaryStats.totalKelas} / ${pembelajaranSummaryStats.totalPerpus}`, cls: "text-purple-400" },
-								{ label: "TEFA / Sim", val: `${pembelajaranSummaryStats.totalTefa} / ${pembelajaranSummaryStats.totalSim}`, cls: "text-cyan-400" }
+								{ label: "Kelas / Perpus", val: `${pembelajaranSummaryStats.totalKelas} / ${pembelajaranSummaryStats.totalPerpus}`, cls: "text-white" },
+								{ label: "TEFA / Sim", val: `${pembelajaranSummaryStats.totalTefa} / ${pembelajaranSummaryStats.totalSim}`, cls: "text-white" }
 							],
 							rows: [
-								{ key: "kelas", name: `Kelas (${pembelajaranSummaryStats.totalKelas})`, val: `${pembelajaranSummaryStats.categoryRows[0]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[0]?.pctBaik || 0, cls: "text-purple-400", bar: "bg-purple-500" },
-								{ key: "tefa", name: `TEFA (${pembelajaranSummaryStats.totalTefa})`, val: `${pembelajaranSummaryStats.categoryRows[2]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[2]?.pctBaik || 0, cls: "text-purple-400", bar: "bg-purple-500" },
-								{ key: "sim", name: `Simulator (${pembelajaranSummaryStats.totalSim})`, val: `${pembelajaranSummaryStats.categoryRows[3]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[3]?.pctBaik || 0, cls: "text-purple-400", bar: "bg-purple-500" }
+								{ key: "kelas", name: `Kelas (${pembelajaranSummaryStats.totalKelas})`, val: `${pembelajaranSummaryStats.categoryRows[0]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[0]?.pctBaik || 0, cls: "text-cyan-400", bar: "bg-cyan-500" },
+								{ key: "tefa", name: `TEFA (${pembelajaranSummaryStats.totalTefa})`, val: `${pembelajaranSummaryStats.categoryRows[2]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[2]?.pctBaik || 0, cls: "text-cyan-400", bar: "bg-cyan-500" },
+								{ key: "sim", name: `Simulator (${pembelajaranSummaryStats.totalSim})`, val: `${pembelajaranSummaryStats.categoryRows[3]?.pctBaik || 0}%`, pct: pembelajaranSummaryStats.categoryRows[3]?.pctBaik || 0, cls: "text-cyan-400", bar: "bg-cyan-500" }
 							],
 							footer: `Kapasitas ${pembelajaranSummaryStats.totalKapasitas.toLocaleString("id-ID")} Org · ${pembelajaranSummaryStats.pctBaik}% Baik`
 						},
@@ -3450,7 +3442,7 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							title: "Armada Kapal Latih",
 							border: "border-slate-700/80",
 							pills: [
-								{ label: "Tonase Total", val: `${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT`, cls: "text-amber-400" },
+								{ label: "Tonase Total", val: `${kapalSummaryStats.totalGt.toLocaleString("id-ID")} GT`, cls: "text-white" },
 								{ label: "Kondisi Baik", val: `${kapalSummaryStats.pctBaik}%`, cls: "text-emerald-400" }
 							],
 							rows: kapalSummaryStats.topSatdikRows.slice(0, 3).map((r) => ({
@@ -3468,8 +3460,8 @@ const MaintenanceControlModal = window.__MaintenanceControlModal;
 							title: "Populasi & Kelembagaan",
 							border: "border-slate-700/80",
 							pills: [
-								{ label: "PT / SUPM", val: `${tarunaSummary.ptTaruna.toLocaleString("id-ID")} / ${tarunaSummary.supmTaruna.toLocaleString("id-ID")}`, cls: "text-sky-400" },
-								{ label: "Akred. Unggul/A", val: `${tarunaSummary.akredUnggul + tarunaSummary.akredA} Kampus`, cls: "text-amber-400" }
+								{ label: "PT / SUPM", val: `${tarunaSummary.ptTaruna.toLocaleString("id-ID")} / ${tarunaSummary.supmTaruna.toLocaleString("id-ID")}`, cls: "text-white" },
+								{ label: "Akred. Unggul/A", val: `${tarunaSummary.akredUnggul + tarunaSummary.akredA} Kampus`, cls: "text-white" }
 							],
 							rows: tarunaSummary.topTarunaRows.slice(0, 3).map((r) => ({
 								key: r.satdikId,
@@ -4796,7 +4788,7 @@ const ExecutiveDashboard = window.__ExecutiveDashboard;
 										/* @__PURE__ */ React.createElement("span", { className: "text-[10px] text-cyan-300 block truncate" }, `${asset.subcategory || asset.prodi || "Sarpras"} • ${asset.capacityDesc || ""}`)
 									),
 									/* @__PURE__ */ React.createElement("span", {
-										className: `px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${asset.condition === "Baik" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : asset.condition === "Rusak Ringan" ? "bg-sky-500/10 text-sky-400 border border-sky-500/20" : "bg-rose-500/10 text-rose-400 border border-rose-500/20"}`
+										className: `px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${asset.condition === "Baik" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : asset.condition === "Rusak Ringan" ? "bg-amber-500/10 text-amber-400 border border-amber-500/20" : "bg-rose-500/10 text-rose-400 border border-rose-500/20"}`
 									}, asset.condition)
 								))
 								: /* @__PURE__ */ React.createElement("p", { className: "text-xs text-slate-400 italic" }, "Data sarpras belum tersedia.")
@@ -7789,7 +7781,7 @@ const UserProfileModal = window.__UserProfileModal;
 				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-4 border border-slate-700/70 hover:border-blue-500/50 transition-all shadow-md" },
 					/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between text-slate-400" },
 						/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Luas Kamar Total"),
-						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center" },
+						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center" },
 							/* @__PURE__ */ React.createElement(Layers, { className: "w-4 h-4" })
 						)
 					),
@@ -9546,30 +9538,30 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 					)
 				),
 				/* KPI 2: Kesiapan Prasarana (A) */
-				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-blue-500/50 transition-all shadow-md min-w-0 overflow-hidden" },
+				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-cyan-500/50 transition-all shadow-md min-w-0 overflow-hidden" },
 					/* @__PURE__ */ React.createElement("div", { className: "flex items-start justify-between gap-2 text-slate-400" },
 						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] sm:text-xs font-medium uppercase tracking-wider leading-snug" }, "Prasarana (Ruang)"),
-						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center flex-shrink-0" },
+						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center flex-shrink-0" },
 							/* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4" })
 						)
 					),
 					/* @__PURE__ */ React.createElement("div", { className: "mt-3" },
-						/* @__PURE__ */ React.createElement("div", { className: "text-xl sm:text-2xl font-black text-sky-400" }, fmtPct(kpiSummary.pctPrasarana), "%"),
+						/* @__PURE__ */ React.createElement("div", { className: "text-xl sm:text-2xl font-black text-white" }, fmtPct(kpiSummary.pctPrasarana), "%"),
 						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5 truncate" },
 							`${fmtInt(kpiSummary.pFull)} penuh • ${fmtInt(kpiSummary.pPart)} kurang • ${fmtInt(kpiSummary.pZero)} kosong`
 						)
 					)
 				),
 				/* KPI 3: Kesiapan Sarana (B) */
-				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-emerald-500/50 transition-all shadow-md min-w-0 overflow-hidden" },
+				/* @__PURE__ */ React.createElement("div", { className: "bg-slate-800/90 rounded-2xl p-3.5 sm:p-4 border border-slate-700/70 hover:border-cyan-500/50 transition-all shadow-md min-w-0 overflow-hidden" },
 					/* @__PURE__ */ React.createElement("div", { className: "flex items-start justify-between gap-2 text-slate-400" },
 						/* @__PURE__ */ React.createElement("span", { className: "text-[11px] sm:text-xs font-medium uppercase tracking-wider leading-snug" }, "Sarana (Alat)"),
-						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center flex-shrink-0" },
+						/* @__PURE__ */ React.createElement("div", { className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center flex-shrink-0" },
 							/* @__PURE__ */ React.createElement(Wrench, { className: "w-4 h-4" })
 						)
 					),
 					/* @__PURE__ */ React.createElement("div", { className: "mt-3" },
-						/* @__PURE__ */ React.createElement("div", { className: "text-xl sm:text-2xl font-black text-emerald-400" }, fmtPct(kpiSummary.pctSarana), "%"),
+						/* @__PURE__ */ React.createElement("div", { className: "text-xl sm:text-2xl font-black text-white" }, fmtPct(kpiSummary.pctSarana), "%"),
 						/* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-slate-400 mt-0.5 truncate" },
 							`${fmtInt(kpiSummary.sFull)} penuh • ${fmtInt(kpiSummary.sPart)} kurang • ${fmtInt(kpiSummary.sZero)} kosong`
 						)
@@ -9611,7 +9603,7 @@ const AsramaCapacityView = window.__AsramaCapacityView;
 					),
 					/* Pilih Satdik */
 					/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5 w-full sm:w-auto min-w-0" },
-						/* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4 text-emerald-400 flex-shrink-0" }),
+						/* @__PURE__ */ React.createElement(Building2, { className: "w-4 h-4 text-cyan-400 flex-shrink-0" }),
 						/* @__PURE__ */ React.createElement("select", {
 							value: selectedSatdik,
 							disabled: Boolean(lockedSatdik),
@@ -11059,7 +11051,7 @@ const StandarProdiView = window.__StandarProdiView;
 						/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Total Unit"),
 						/* @__PURE__ */ React.createElement(
 							"div",
-							{ className: "w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center" },
+							{ className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center" },
 							/* @__PURE__ */ React.createElement(Fish, { className: "w-4 h-4" })
 						)
 					),
@@ -11090,7 +11082,7 @@ const StandarProdiView = window.__StandarProdiView;
 						/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Luas Lahan Air"),
 						/* @__PURE__ */ React.createElement(
 							"div",
-							{ className: "w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center" },
+							{ className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center" },
 							/* @__PURE__ */ React.createElement(Compass, { className: "w-4 h-4" })
 						)
 					),
@@ -11102,7 +11094,7 @@ const StandarProdiView = window.__StandarProdiView;
 							{ className: "flex items-baseline gap-1.5" },
 							/* @__PURE__ */ React.createElement(
 								"span",
-								{ className: "text-2xl font-black text-emerald-400" },
+								{ className: "text-2xl font-black text-white" },
 								`${stats.luasHa.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Ha`
 							)
 						),
@@ -11124,7 +11116,7 @@ const StandarProdiView = window.__StandarProdiView;
 						/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Kondisi Fisik"),
 						/* @__PURE__ */ React.createElement(
 							"div",
-							{ className: "w-8 h-8 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center" },
+							{ className: "w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center" },
 							/* @__PURE__ */ React.createElement(CheckCircle2, { className: "w-4 h-4" })
 						)
 					),
@@ -11155,7 +11147,7 @@ const StandarProdiView = window.__StandarProdiView;
 						/* @__PURE__ */ React.createElement("span", { className: "text-xs font-medium uppercase tracking-wider" }, "Kincir & Utilisasi"),
 						/* @__PURE__ */ React.createElement(
 							"div",
-							{ className: "w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center" },
+							{ className: "w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center" },
 							/* @__PURE__ */ React.createElement(Activity, { className: "w-4 h-4" })
 						)
 					),
@@ -11165,7 +11157,7 @@ const StandarProdiView = window.__StandarProdiView;
 						/* @__PURE__ */ React.createElement(
 							"div",
 							{ className: "flex items-baseline gap-1.5" },
-							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-amber-400" }, stats.totalKincir.toLocaleString("id-ID")),
+							/* @__PURE__ */ React.createElement("span", { className: "text-2xl font-black text-white" }, stats.totalKincir.toLocaleString("id-ID")),
 							/* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" }, "Kincir Air")
 						),
 						/* @__PURE__ */ React.createElement(
@@ -11394,7 +11386,7 @@ const StandarProdiView = window.__StandarProdiView;
 										? "bg-emerald-500"
 										: pk === "Tanah"
 										? "bg-amber-500"
-										: "bg-purple-500";
+										: "bg-slate-400";
 								return /* @__PURE__ */ React.createElement(
 									"div",
 									{
@@ -11585,7 +11577,7 @@ const StandarProdiView = window.__StandarProdiView;
 											  )
 											: /* @__PURE__ */ React.createElement(
 													"span",
-													{ className: "px-2 py-0.5 rounded bg-slate-700 text-slate-300 text-[10px]" },
+													{ className: "sarpras-empty-pill inline-block px-2 py-0.5 rounded-md text-[10px] font-medium whitespace-nowrap" },
 													"Tidak Memiliki"
 											  )
 									),
@@ -12957,11 +12949,11 @@ const TambakKolamView = window.__TambakKolamView;
 						"Pemetaan komprehensif sarana & prasarana pembelajaran vokasi KKP: ",
 						React.createElement("strong", { className: "text-cyan-300 font-semibold" }, "Ruang Kelas Terpadu"),
 						", ",
-						React.createElement("strong", { className: "text-amber-300 font-semibold" }, "Perpustakaan Maritim"),
+						React.createElement("strong", { className: "text-cyan-300 font-semibold" }, "Perpustakaan Maritim"),
 						", ",
-						React.createElement("strong", { className: "text-emerald-300 font-semibold" }, "Teaching Factory (TEFA)"),
+						React.createElement("strong", { className: "text-cyan-300 font-semibold" }, "Teaching Factory (TEFA)"),
 						", dan ",
-						React.createElement("strong", { className: "text-sky-300 font-semibold" }, "Simulator Navigasi / Permesinan"),
+						React.createElement("strong", { className: "text-cyan-300 font-semibold" }, "Simulator Navigasi / Permesinan"),
 						" pada 18 Satuan Pendidikan KP se-Indonesia."
 					)
 				),
@@ -12983,8 +12975,8 @@ const TambakKolamView = window.__TambakKolamView;
 						},
 						className: `bg-slate-800/90 rounded-2xl p-4 border transition-all shadow-md flex flex-col justify-between cursor-pointer group ${
 							categoryFilter === "kelas"
-								? "border-blue-500 ring-2 ring-blue-500/30 bg-blue-950/20"
-								: "border-slate-700/70 hover:border-blue-500/50"
+								? "border-cyan-500 ring-2 ring-cyan-500/30 bg-cyan-950/20"
+								: "border-slate-700/70 hover:border-cyan-500/50"
 						}`
 					},
 					React.createElement(
@@ -12992,12 +12984,12 @@ const TambakKolamView = window.__TambakKolamView;
 						{ className: "flex items-center justify-between" },
 						React.createElement(
 							"span",
-							{ className: "text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-blue-300" },
+							{ className: "text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-cyan-300" },
 							"Ruang Kelas & Teori"
 						),
 						React.createElement(
 							"div",
-							{ className: "w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
+							{ className: "w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
 							React.createElement(Building2, { className: "w-5 h-5" })
 						)
 					),
@@ -13008,7 +13000,7 @@ const TambakKolamView = window.__TambakKolamView;
 							"div",
 							{ className: "flex items-baseline gap-2" },
 							React.createElement("span", { className: "text-2xl sm:text-3xl font-black text-white" }, stats.totalKelas),
-							React.createElement("span", { className: "text-xs text-blue-400 font-semibold" }, "Unit Ruang")
+							React.createElement("span", { className: "text-xs text-slate-300 font-semibold" }, "Unit Ruang")
 						),
 						React.createElement(
 							"div",
@@ -13022,7 +13014,7 @@ const TambakKolamView = window.__TambakKolamView;
 						React.createElement("span", { className: "text-slate-400" }, "Smart Class & Reguler"),
 						React.createElement(
 							"span",
-							{ className: "font-semibold text-blue-400" },
+							{ className: "font-semibold text-cyan-400" },
 							categoryFilter === "kelas" ? "Filter Aktif ✓" : "Klik untuk filter"
 						)
 					)
@@ -13038,7 +13030,7 @@ const TambakKolamView = window.__TambakKolamView;
 						},
 						className: `bg-slate-800/90 rounded-2xl p-4 border transition-all shadow-md flex flex-col justify-between cursor-pointer group ${
 							categoryFilter === "perpustakaan"
-								? "border-amber-500 ring-2 ring-amber-500/30 bg-amber-950/20"
+								? "border-cyan-500 ring-2 ring-cyan-500/30 bg-cyan-950/20"
 								: "border-slate-700/70 hover:border-amber-500/50"
 						}`
 					},
@@ -13047,12 +13039,12 @@ const TambakKolamView = window.__TambakKolamView;
 						{ className: "flex items-center justify-between" },
 						React.createElement(
 							"span",
-							{ className: "text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-300" },
+							{ className: "text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-cyan-300" },
 							"Perpustakaan Akademik"
 						),
 						React.createElement(
 							"div",
-							{ className: "w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
+							{ className: "w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
 							React.createElement(FileText, { className: "w-5 h-5" })
 						)
 					),
@@ -13062,7 +13054,7 @@ const TambakKolamView = window.__TambakKolamView;
 						React.createElement(
 							"div",
 							{ className: "flex items-baseline gap-2" },
-							React.createElement("span", { className: "text-2xl sm:text-3xl font-black text-amber-400" }, stats.totalPerpus),
+							React.createElement("span", { className: "text-2xl sm:text-3xl font-black text-white" }, stats.totalPerpus),
 							React.createElement("span", { className: "text-xs text-slate-300 font-semibold" }, "Unit Fasilitas")
 						),
 						React.createElement(
@@ -13077,7 +13069,7 @@ const TambakKolamView = window.__TambakKolamView;
 						React.createElement("span", { className: "text-slate-400" }, "Koleksi & E-Library"),
 						React.createElement(
 							"span",
-							{ className: "font-semibold text-amber-400" },
+							{ className: "font-semibold text-cyan-400" },
 							categoryFilter === "perpustakaan" ? "Filter Aktif ✓" : "Klik untuk filter"
 						)
 					)
@@ -13093,7 +13085,7 @@ const TambakKolamView = window.__TambakKolamView;
 						},
 						className: `bg-slate-800/90 rounded-2xl p-4 border transition-all shadow-md flex flex-col justify-between cursor-pointer group ${
 							categoryFilter === "tefa"
-								? "border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-950/20"
+								? "border-cyan-500 ring-2 ring-cyan-500/30 bg-cyan-950/20"
 								: "border-slate-700/70 hover:border-emerald-500/50"
 						}`
 					},
@@ -13102,12 +13094,12 @@ const TambakKolamView = window.__TambakKolamView;
 						{ className: "flex items-center justify-between" },
 						React.createElement(
 							"span",
-							{ className: "text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-emerald-300" },
+							{ className: "text-xs font-bold uppercase tracking-wider text-slate-400 group-hover:text-cyan-300" },
 							"Teaching Factory (TEFA)"
 						),
 						React.createElement(
 							"div",
-							{ className: "w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
+							{ className: "w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform" },
 							React.createElement(Factory, { className: "w-5 h-5" })
 						)
 					),
@@ -13117,7 +13109,7 @@ const TambakKolamView = window.__TambakKolamView;
 						React.createElement(
 							"div",
 							{ className: "flex items-baseline gap-2" },
-							React.createElement("span", { className: "text-2xl sm:text-3xl font-black text-emerald-400" }, stats.totalTefa),
+							React.createElement("span", { className: "text-2xl sm:text-3xl font-black text-white" }, stats.totalTefa),
 							React.createElement("span", { className: "text-xs text-slate-300 font-semibold" }, "Workshop Produksi")
 						),
 						React.createElement(
@@ -13132,7 +13124,7 @@ const TambakKolamView = window.__TambakKolamView;
 						React.createElement("span", { className: "text-slate-400" }, "HACCP, SKP & Halal"),
 						React.createElement(
 							"span",
-							{ className: "font-semibold text-emerald-400" },
+							{ className: "font-semibold text-cyan-400" },
 							categoryFilter === "tefa" ? "Filter Aktif ✓" : "Klik untuk filter"
 						)
 					)
@@ -13172,7 +13164,7 @@ const TambakKolamView = window.__TambakKolamView;
 						React.createElement(
 							"div",
 							{ className: "flex items-baseline gap-2" },
-							React.createElement("span", { className: "text-2xl sm:text-3xl font-black text-cyan-400" }, stats.totalSim),
+							React.createElement("span", { className: "text-2xl sm:text-3xl font-black text-white" }, stats.totalSim),
 							React.createElement("span", { className: "text-xs text-slate-300 font-semibold" }, "Lab Simulator")
 						),
 						React.createElement(
@@ -15089,17 +15081,17 @@ const PembelajaranView = window.__PembelajaranView;
 									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-amber-400" }),
 									"Dalam Proses Pendaftaran BPN"
 								),
-								/* @__PURE__ */ React.createElement("strong", { className: "text-amber-400 font-mono" },
+								/* @__PURE__ */ React.createElement("strong", { className: "text-white font-mono" },
 									parcels.filter((p) => (p.statusSertifikat || "").includes("BPN")).length, " Bidang"
 								)
 							),
 							/* Hibah */
-							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-blue-950/30 border border-blue-800/40" },
+							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-slate-900/60 border border-slate-800" },
 								/* @__PURE__ */ React.createElement("span", { className: "text-slate-200 flex items-center gap-2" },
 									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-blue-400" }),
 									"Hibah Pemda (Naskah Perjanjian)"
 								),
-								/* @__PURE__ */ React.createElement("strong", { className: "text-blue-400 font-mono" },
+								/* @__PURE__ */ React.createElement("strong", { className: "text-white font-mono" },
 									parcels.filter((p) => (p.statusSertifikat || "").includes("Hibah")).length, " Bidang"
 								)
 							)
@@ -15114,42 +15106,42 @@ const PembelajaranView = window.__PembelajaranView;
 						/* Breakdown */
 						/* @__PURE__ */ React.createElement("div", { className: "space-y-2 text-xs" },
 							/* Kampus */
-							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-cyan-950/30 border border-cyan-800/40" },
+							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-slate-900/60 border border-slate-800" },
 								/* @__PURE__ */ React.createElement("span", { className: "text-slate-200 flex items-center gap-2" },
 									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-cyan-400" }),
 									"Kampus & Fasilitas Akademik"
 								),
-								/* @__PURE__ */ React.createElement("strong", { className: "text-cyan-400 font-mono" },
+								/* @__PURE__ */ React.createElement("strong", { className: "text-white font-mono" },
 									parcels.filter((p) => (p.peruntukan || "").includes("Kampus")).length, " Bidang"
 								)
 							),
 							/* Tambak */
-							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-teal-950/30 border border-teal-800/40" },
+							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-slate-900/60 border border-slate-800" },
 								/* @__PURE__ */ React.createElement("span", { className: "text-slate-200 flex items-center gap-2" },
 									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-teal-400" }),
 									"Tambak & Budidaya Praktik"
 								),
-								/* @__PURE__ */ React.createElement("strong", { className: "text-teal-400 font-mono" },
+								/* @__PURE__ */ React.createElement("strong", { className: "text-white font-mono" },
 									parcels.filter((p) => (p.peruntukan || "").includes("Tambak")).length, " Bidang"
 								)
 							),
 							/* Workshop / Lab */
-							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-indigo-950/30 border border-indigo-800/40" },
+							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-slate-900/60 border border-slate-800" },
 								/* @__PURE__ */ React.createElement("span", { className: "text-slate-200 flex items-center gap-2" },
-									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-indigo-400" }),
+									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-cyan-400" }),
 									"Workshop & Laboratorium"
 								),
-								/* @__PURE__ */ React.createElement("strong", { className: "text-indigo-400 font-mono" },
+								/* @__PURE__ */ React.createElement("strong", { className: "text-white font-mono" },
 									parcels.filter((p) => (p.peruntukan || "").includes("Workshop") || (p.peruntukan || "").includes("Laboratorium")).length, " Bidang"
 								)
 							),
 							/* Cadangan / Lainnya */
-							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-purple-950/30 border border-purple-800/40" },
+							/* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between p-2 rounded-lg bg-slate-900/60 border border-slate-800" },
 								/* @__PURE__ */ React.createElement("span", { className: "text-slate-200 flex items-center gap-2" },
-									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-purple-400" }),
+									/* @__PURE__ */ React.createElement("span", { className: "w-2 h-2 rounded-full bg-slate-400" }),
 									"Lahan Cadangan Pengembangan"
 								),
-								/* @__PURE__ */ React.createElement("strong", { className: "text-purple-400 font-mono" },
+								/* @__PURE__ */ React.createElement("strong", { className: "text-white font-mono" },
 									parcels.filter((p) => (p.peruntukan || "").includes("Cadangan")).length, " Bidang"
 								)
 							)
