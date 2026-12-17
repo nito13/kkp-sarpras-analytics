@@ -532,6 +532,25 @@ window.__TableRowActions = TableRowActions;
 		);
 	}
 
+	// Ikon Panah Bawah untuk Dropdown Profil Navbar
+	function NavbarChevronDownIcon({ className = "w-3.5 h-3.5", isOpen = false }) {
+		return /* @__PURE__ */ React.createElement("svg", {
+			className,
+			style: {
+				transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+				transition: "transform 180ms ease"
+			},
+			viewBox: "0 0 24 24",
+			fill: "none",
+			stroke: "currentColor",
+			strokeWidth: "2.2",
+			strokeLinecap: "round",
+			strokeLinejoin: "round"
+		},
+			/* @__PURE__ */ React.createElement("polyline", { points: "6 9 12 15 18 9" })
+		);
+	}
+
 	window.__Navbar = function Navbar({
 		activeTab,
 		setActiveTab,
@@ -551,9 +570,50 @@ window.__TableRowActions = TableRowActions;
 		onOpenMaintenanceModal,
 		showTopNav = false // Disembunyikan saat mode navigasi YouTube aktif; siap dikembalikan kapan saja bila diperlukan
 	}) {
+		const { useState, useEffect, useRef } = React;
 		const { isDark, toggleTheme } = useTheme();
+		const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+		const profileMenuRef = useRef(null);
+
 		const isAdmin = checkIsAdminUser(currentUser);
 		const isCentralAdmin = checkIsCentralAdmin(currentUser);
+		const canEdit = Boolean(
+			currentUser?.permissions?.includes("edit_all") ||
+			currentUser?.permissions?.includes("edit_own") ||
+			isAdmin
+		);
+		const handleExport = onExportExcel || onExportCSV;
+		const userShortName = currentUser?.name?.split(",")[0] || "Pengguna";
+		const userInitial = currentUser?.name ? currentUser.name.trim().charAt(0).toUpperCase() : "U";
+		const userRoleLabel = currentUser?.roleLabel || "Operator";
+		const userScopeLabel = currentUser?.unitKerja || (currentUser?.accessibleSatdik === "ALL" ? "18 Satdik Nasional" : currentUser?.satdikName) || "Kementerian Kelautan dan Perikanan";
+
+		useEffect(() => {
+			if (!isProfileMenuOpen) return;
+			const handlePointerDown = (e) => {
+				if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+					setIsProfileMenuOpen(false);
+				}
+			};
+			const handleKeyDown = (e) => {
+				if (e.key === "Escape") {
+					setIsProfileMenuOpen(false);
+				}
+			};
+			document.addEventListener("mousedown", handlePointerDown);
+			document.addEventListener("touchstart", handlePointerDown);
+			document.addEventListener("keydown", handleKeyDown);
+			return () => {
+				document.removeEventListener("mousedown", handlePointerDown);
+				document.removeEventListener("touchstart", handlePointerDown);
+				document.removeEventListener("keydown", handleKeyDown);
+			};
+		}, [isProfileMenuOpen]);
+
+		useEffect(() => {
+			setIsProfileMenuOpen(false);
+		}, [activeTab]);
+
 		const navItems = NAV_MENU_ITEMS
 			.filter((item) => !item.adminOnly || isAdmin)
 			.map((item) => ({
@@ -572,7 +632,7 @@ window.__TableRowActions = TableRowActions;
 		return /* @__PURE__ */ React.createElement("header", {
 			className: "app-top-navbar sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-xl transition-colors duration-200",
 			style: { position: "sticky", top: 0, zIndex: 40, width: "100%", flexShrink: 0 }
-		}, /* @__PURE__ */ React.createElement("div", { className: "w-full px-3 sm:px-5" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between h-14 sm:h-16" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-2 sm:space-x-3 min-w-0" }, /* @__PURE__ */ React.createElement("button", {
+		}, /* @__PURE__ */ React.createElement("div", { className: "w-full px-3 sm:px-5" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between gap-3 h-14 sm:h-16" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-2 sm:space-x-3 min-w-0" }, /* @__PURE__ */ React.createElement("button", {
 			type: "button",
 			onClick: onToggleSidebar,
 			className: "w-10 h-10 rounded-full hover:bg-slate-800 active:bg-slate-700 text-slate-200 flex items-center justify-center transition-colors flex-shrink-0 focus:outline-none",
@@ -585,54 +645,173 @@ window.__TableRowActions = TableRowActions;
 			src: logoKkp,
 			alt: "Logo Resmi Kementerian Kelautan dan Perikanan",
 			className: "w-full h-full object-contain"
-		})), /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("h1", { className: "text-sm sm:text-lg font-bold text-white tracking-tight leading-tight truncate" }, "Sarana dan Prasarana ", /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-extrabold" }, "Satuan Pendidikan KP")), /* @__PURE__ */ React.createElement("span", { className: "hidden xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700 flex-shrink-0" }, /* @__PURE__ */ React.createElement(activeItemObj.icon, { className: "w-3.5 h-3.5 text-cyan-400" }), /* @__PURE__ */ React.createElement("span", null, activeItemObj.label))), /* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-400 hidden sm:block truncate" }, "Dashboard Analitik Sarana & Prasarana Vokasi Kelautan & Perikanan")))), /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-1.5 sm:space-x-2 flex-shrink-0" }, isCentralAdmin && onOpenMaintenanceModal && /* @__PURE__ */ React.createElement("button", {
+		})), /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("h1", { className: "text-sm sm:text-lg font-bold text-white tracking-tight leading-tight truncate" }, "Sarana dan Prasarana ", /* @__PURE__ */ React.createElement("span", { className: "text-cyan-400 font-extrabold" }, "Satuan Pendidikan KP")), /* @__PURE__ */ React.createElement("span", { className: "hidden xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700 flex-shrink-0" }, /* @__PURE__ */ React.createElement(activeItemObj.icon, { className: "w-3.5 h-3.5 text-cyan-400" }), /* @__PURE__ */ React.createElement("span", null, activeItemObj.label))), /* @__PURE__ */ React.createElement("p", { className: "text-[11px] text-slate-400 hidden sm:block truncate" }, "Dashboard Analitik Sarana & Prasarana Vokasi Kelautan & Perikanan")))), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-shrink-0" }, isCentralAdmin && onOpenMaintenanceModal && maintenanceState?.enabled && /* @__PURE__ */ React.createElement("button", {
 			type: "button",
 			onClick: onOpenMaintenanceModal,
-			className: `hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
-				maintenanceState?.enabled
-					? "maint-nav-btn-active shadow-md"
-					: "bg-slate-800/90 hover:bg-slate-700 text-slate-200 border-slate-700"
-			}`,
-			title: maintenanceState?.enabled
-				? "Mode Maintenance SEDANG AKTIF — Klik untuk mematikan atau mengatur pesan"
-				: "Saklar Mode Pemeliharaan Sistem (Maintenance ON/OFF)"
-		}, /* @__PURE__ */ React.createElement(Wrench, { className: `w-3.5 h-3.5 ${maintenanceState?.enabled ? "text-white" : "text-slate-400"}` }), /* @__PURE__ */ React.createElement("span", { className: "hidden xl:inline" }, maintenanceState?.enabled ? "Maintenance: ON" : "Maintenance")), isAdmin && /* @__PURE__ */ React.createElement("button", {
+			className: "maint-nav-btn-active hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl font-bold text-xs shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]",
+			title: "Mode Maintenance SEDANG AKTIF — Klik untuk mematikan atau mengatur pesan"
+		}, /* @__PURE__ */ React.createElement(Wrench, { className: "w-3.5 h-3.5 text-white" }), /* @__PURE__ */ React.createElement("span", { className: "hidden lg:inline" }, "Maintenance: ON"), /* @__PURE__ */ React.createElement("span", { className: "lg:hidden" }, "ON")), canEdit ? /* @__PURE__ */ React.createElement("button", {
 			type: "button",
-			onClick: () => setActiveTab("admin_logs"),
-			className: `hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg font-semibold text-xs transition-all hover:scale-[1.02] active:scale-[0.98] border ${
-				activeTab === "admin_logs"
-					? "bg-cyan-600 text-white border-cyan-500 shadow-md shadow-cyan-600/30"
-					: "bg-slate-800/90 hover:bg-slate-700 text-slate-200 border-slate-700"
-			}`,
-			title: "Menu Khusus Administrator: Log Input Database & Log Penghapusan Data"
-		}, /* @__PURE__ */ React.createElement(ShieldCheck, { className: `w-4 h-4 ${activeTab === "admin_logs" ? "text-white" : "text-cyan-400"}` }), /* @__PURE__ */ React.createElement("span", { className: "hidden lg:inline" }, "Log Database"), auditLogCount > 0 && /* @__PURE__ */ React.createElement("span", {
-			className: `px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-				activeTab === "admin_logs" ? "bg-white/20 text-white" : "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
-			}`
-		}, auditLogCount)), currentUser?.permissions?.includes("edit_all") || currentUser?.permissions?.includes("edit_own") || isAdmin ? /* @__PURE__ */ React.createElement("button", {
 			onClick: () => onOpenAddModal && onOpenAddModal(activeTab),
-			className: "hidden md:inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs shadow-md shadow-cyan-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]",
+			className: "hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs shadow-md shadow-cyan-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]",
 			title: "Input data aset BMN, gedung asrama, data tanah & lahan, fasilitas pembelajaran, atau standar prodi baru"
 		}, /* @__PURE__ */ React.createElement(PlusCircle, { className: "w-4 h-4" }), /* @__PURE__ */ React.createElement("span", null, "Tambah")) : null, /* @__PURE__ */ React.createElement("button", {
-			onClick: onExportExcel || onExportCSV,
-			className: "hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]",
-			title: "Ekspor laporan komprehensif seluruh data (BMN, Asrama, Tambak, Belajar, Tanah & Lahan, Kapal Latih, & Standar) ke Microsoft Excel (.xlsx)"
-		}, /* @__PURE__ */ React.createElement(Download, { className: "w-4 h-4 text-cyan-400" }), /* @__PURE__ */ React.createElement("span", null, "Ekspor Excel")), /* @__PURE__ */ React.createElement("button", {
+			type: "button",
 			onClick: toggleTheme,
-			className: "p-1.5 sm:p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shadow-sm flex-shrink-0",
+			className: "w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shadow-sm flex-shrink-0",
 			title: isDark ? "Beralih ke Mode Terang (Light Mode)" : "Beralih ke Mode Gelap (Dark Mode)",
 			"aria-label": isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap",
 			"aria-pressed": !isDark
-		}, isDark ? /* @__PURE__ */ React.createElement(Sun, { className: "w-4 h-4 text-slate-300" }) : /* @__PURE__ */ React.createElement(Moon, { className: "w-4 h-4 text-sky-600" })), /* @__PURE__ */ React.createElement("div", { className: "flex items-center space-x-1 sm:space-x-1.5 pl-1 sm:pl-2 border-l border-slate-700/80" }, /* @__PURE__ */ React.createElement("button", {
-			onClick: onOpenProfile,
-			className: "flex items-center gap-1.5 p-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left transition-colors flex-shrink-0",
-			title: "Klik untuk melihat profil & hak akses akun"
-		}, /* @__PURE__ */ React.createElement("div", { className: "w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs bg-cyan-600/25 border border-cyan-400/40 text-cyan-300" }, currentUser?.name ? currentUser.name.charAt(0) : "U"), /* @__PURE__ */ React.createElement("div", { className: "hidden xl:block max-w-[135px] truncate pr-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-bold text-white block truncate leading-tight" }, currentUser?.name?.split(",")[0] || "Pengguna"), /* @__PURE__ */ React.createElement("span", { className: "text-[9px] block truncate font-semibold text-cyan-400" }, currentUser?.roleLabel || "Operator"))), /* @__PURE__ */ React.createElement("button", {
-			onClick: onLogout,
-			className: "navbar-logout-btn flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 hover:border-rose-600 text-xs font-semibold transition-all shadow-sm flex-shrink-0 active:scale-95 group",
-			title: "Keluar dari sesi",
-			"aria-label": "Logout"
-		}, /* @__PURE__ */ React.createElement(LogOut, { className: "w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-white transition-colors" }), /* @__PURE__ */ React.createElement("span", { className: "text-[11px] sm:text-xs font-semibold tracking-tight" }, "Keluar"))))), showTopNav && /* @__PURE__ */ React.createElement("div", { className: "hidden md:flex items-center space-x-1 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-slate-700" }, navItems.map((tab) => {
+		}, isDark ? /* @__PURE__ */ React.createElement(Sun, { className: "w-4 h-4 text-slate-300" }) : /* @__PURE__ */ React.createElement(Moon, { className: "w-4 h-4 text-sky-600" })), /* @__PURE__ */ React.createElement("div", {
+			ref: profileMenuRef,
+			className: "relative flex-shrink-0"
+		}, /* @__PURE__ */ React.createElement("button", {
+			type: "button",
+			onClick: () => setIsProfileMenuOpen((prev) => !prev),
+			className: `navbar-profile-trigger flex items-center gap-2 p-1 sm:p-1.5 pr-2 sm:pr-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border text-left transition-all flex-shrink-0 ${
+				isProfileMenuOpen ? "border-cyan-500/70" : "border-slate-700"
+			}`,
+			title: "Menu Akun, Ekspor Data & Pengaturan Sistem",
+			"aria-haspopup": "menu",
+			"aria-expanded": isProfileMenuOpen
+		}, /* @__PURE__ */ React.createElement("div", { className: "w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs bg-cyan-600/25 border border-cyan-400/40 text-cyan-300 flex-shrink-0" }, userInitial), /* @__PURE__ */ React.createElement("div", { className: "hidden lg:block max-w-[135px] truncate" }, /* @__PURE__ */ React.createElement("span", { className: "text-[11px] font-bold text-white block truncate leading-tight" }, userShortName), /* @__PURE__ */ React.createElement("span", { className: "text-[9px] block truncate font-semibold text-cyan-400" }, userRoleLabel)), /* @__PURE__ */ React.createElement(NavbarChevronDownIcon, {
+			className: "w-3.5 h-3.5 text-slate-400 flex-shrink-0",
+			isOpen: isProfileMenuOpen
+		})), isProfileMenuOpen && /* @__PURE__ */ React.createElement("div", {
+			role: "menu",
+			"aria-label": "Menu Akun dan Pintasan Sistem",
+			className: "navbar-profile-dropdown rounded-2xl border border-slate-700 bg-slate-900 overflow-hidden",
+			style: {
+				position: "absolute",
+				right: 0,
+				top: "calc(100% + 0.5rem)",
+				width: "min(18rem, calc(100vw - 1.5rem))",
+				zIndex: 60
+			}
+		},
+			/* Header Info Akun */
+			/* @__PURE__ */ React.createElement("div", { className: "navbar-dropdown-header px-3.5 py-3 border-b border-slate-800 bg-slate-950/70" },
+				/* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2.5" },
+					/* @__PURE__ */ React.createElement("div", { className: "w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm bg-cyan-600/25 border border-cyan-400/40 text-cyan-300 flex-shrink-0" }, userInitial),
+					/* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" },
+						/* @__PURE__ */ React.createElement("p", { className: "text-xs font-bold text-white truncate leading-snug" }, currentUser?.name || "Pengguna"),
+						/* @__PURE__ */ React.createElement("p", { className: "text-[10px] font-semibold text-cyan-400 truncate" }, userRoleLabel),
+						/* @__PURE__ */ React.createElement("p", { className: "text-[10px] text-slate-400 truncate mt-0.5" }, userScopeLabel)
+					)
+				)
+			),
+			/* Grup Menu Akun & Aksi Cepat */
+			/* @__PURE__ */ React.createElement("div", { className: "p-1.5 space-y-0.5" },
+				/* @__PURE__ */ React.createElement("button", {
+					type: "button",
+					role: "menuitem",
+					onClick: () => {
+						setIsProfileMenuOpen(false);
+						if (onOpenProfile) onOpenProfile();
+					},
+					className: "navbar-dropdown-item w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors text-left"
+				},
+					/* @__PURE__ */ React.createElement(User, { className: "w-4 h-4 text-cyan-400 flex-shrink-0" }),
+					/* @__PURE__ */ React.createElement("span", { className: "flex-1 truncate" }, "Profil & Hak Akses")
+				),
+				canEdit && /* @__PURE__ */ React.createElement("button", {
+					type: "button",
+					role: "menuitem",
+					onClick: () => {
+						setIsProfileMenuOpen(false);
+						if (onOpenAddModal) onOpenAddModal(activeTab);
+					},
+					className: "navbar-dropdown-item md:hidden w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors text-left"
+				},
+					/* @__PURE__ */ React.createElement(PlusCircle, { className: "w-4 h-4 text-cyan-400 flex-shrink-0" }),
+					/* @__PURE__ */ React.createElement("span", { className: "flex-1 truncate" }, "Tambah Data Sarpras")
+				),
+				handleExport && /* @__PURE__ */ React.createElement("button", {
+					type: "button",
+					role: "menuitem",
+					onClick: () => {
+						setIsProfileMenuOpen(false);
+						handleExport();
+					},
+					className: "navbar-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800 hover:text-white transition-colors text-left"
+				},
+					/* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2.5 min-w-0" },
+						/* @__PURE__ */ React.createElement(Download, { className: "w-4 h-4 text-emerald-400 flex-shrink-0" }),
+						/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Ekspor Laporan Excel")
+					),
+					/* @__PURE__ */ React.createElement("span", { className: "px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700 flex-shrink-0" }, ".XLSX")
+				)
+			),
+			/* Grup Menu Khusus Administrator */
+			(isAdmin || (isCentralAdmin && onOpenMaintenanceModal)) && /* @__PURE__ */ React.createElement("div", { className: "p-1.5 space-y-0.5 border-t border-slate-800" },
+				/* @__PURE__ */ React.createElement("div", { className: "px-3 pt-1 pb-0.5 flex items-center justify-between" },
+					/* @__PURE__ */ React.createElement("span", { className: "text-[9px] font-bold uppercase tracking-wider text-slate-400" }, "Administrator")
+				),
+				isAdmin && /* @__PURE__ */ React.createElement("button", {
+					type: "button",
+					role: "menuitem",
+					onClick: () => {
+						setIsProfileMenuOpen(false);
+						setActiveTab("admin_logs");
+					},
+					className: `navbar-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left ${
+						activeTab === "admin_logs"
+							? "bg-cyan-600 text-white"
+							: "text-slate-200 hover:bg-slate-800 hover:text-white"
+					}`
+				},
+					/* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2.5 min-w-0" },
+						/* @__PURE__ */ React.createElement(ShieldCheck, { className: `w-4 h-4 flex-shrink-0 ${activeTab === "admin_logs" ? "text-white" : "text-cyan-400"}` }),
+						/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Log Input & Hapus Data")
+					),
+					auditLogCount > 0 && /* @__PURE__ */ React.createElement("span", {
+						className: `px-1.5 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${
+							activeTab === "admin_logs"
+								? "bg-white/20 text-white"
+								: "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+						}`
+					}, auditLogCount)
+				),
+				isCentralAdmin && onOpenMaintenanceModal && /* @__PURE__ */ React.createElement("button", {
+					type: "button",
+					role: "menuitem",
+					onClick: () => {
+						setIsProfileMenuOpen(false);
+						onOpenMaintenanceModal();
+					},
+					className: `navbar-dropdown-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left ${
+						maintenanceState?.enabled
+							? "maint-nav-btn-active"
+							: "text-slate-200 hover:bg-slate-800 hover:text-white"
+					}`
+				},
+					/* @__PURE__ */ React.createElement("span", { className: "flex items-center gap-2.5 min-w-0" },
+						/* @__PURE__ */ React.createElement(Wrench, { className: `w-4 h-4 flex-shrink-0 ${maintenanceState?.enabled ? "text-white" : "text-amber-400"}` }),
+						/* @__PURE__ */ React.createElement("span", { className: "truncate" }, "Saklar Maintenance")
+					),
+					/* @__PURE__ */ React.createElement("span", {
+						className: `px-1.5 py-0.5 rounded text-[9px] font-black uppercase flex-shrink-0 ${
+							maintenanceState?.enabled ? "bg-black/25 text-white" : "bg-slate-800 text-slate-400 border border-slate-700"
+						}`
+					}, maintenanceState?.enabled ? "ON" : "OFF")
+				)
+			),
+			/* Grup Keluar / Logout */
+			/* @__PURE__ */ React.createElement("div", { className: "p-1.5 border-t border-slate-800" },
+				/* @__PURE__ */ React.createElement("button", {
+					type: "button",
+					role: "menuitem",
+					onClick: () => {
+						setIsProfileMenuOpen(false);
+						if (onLogout) onLogout();
+					},
+					className: "navbar-dropdown-logout w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors text-left"
+				},
+					/* @__PURE__ */ React.createElement(LogOut, { className: "w-4 h-4 flex-shrink-0" }),
+					/* @__PURE__ */ React.createElement("span", { className: "flex-1 truncate" }, "Keluar dari Sesi")
+				)
+			)
+		)))), showTopNav && /* @__PURE__ */ React.createElement("div", { className: "hidden md:flex items-center space-x-1 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-slate-700" }, navItems.map((tab) => {
 			const Icon = tab.icon;
 			const isActive = activeTab === tab.id;
 			return /* @__PURE__ */ React.createElement("button", {
